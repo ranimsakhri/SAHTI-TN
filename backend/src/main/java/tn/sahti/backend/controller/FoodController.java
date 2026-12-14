@@ -24,7 +24,7 @@ public class FoodController {
     ) {
         String query = q == null || q.isBlank() ? null : q.trim();
         String selectedCategory = category == null || category.isBlank() ? null : category.trim();
-        return foodRepository.search(query, selectedCategory, PageRequest.of(0, 100))
+        return foodRepository.search(query, selectedCategory, PageRequest.of(0, 500))
                 .stream()
                 .map(FoodDto::from)
                 .toList();

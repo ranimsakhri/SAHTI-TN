@@ -16,5 +16,9 @@ public interface ActiviteRepository extends JpaRepository<Activite, Long> {
 
     Optional<Activite> findByIdAndUser_Id(Long id, Long userId);
 
+    List<Activite> findAllByUser_IdAndDateEnregistrementBetweenOrderByDateEnregistrementAscIdAsc(
+            Long userId, LocalDate from, LocalDate to
+    );
+
     void deleteByIdAndUser_Id(Long id, Long userId);
 }

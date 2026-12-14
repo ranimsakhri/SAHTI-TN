@@ -1,4 +1,3 @@
-
 package tn.rnu.isetr.sahtitn_mobile.models
 
 data class ActiviteResponse(
@@ -6,5 +5,6 @@ data class ActiviteResponse(
     val type: String,
     val duree: Int,
     val caloriesDepensees: Int,
-    val dateEnregistrement: String
+    val dateEnregistrement: String,
+    val modifiable: Boolean? = null
 )

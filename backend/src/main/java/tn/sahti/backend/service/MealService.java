@@ -1,5 +1,6 @@
 package tn.sahti.backend.service;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -34,8 +35,9 @@ public class MealService {
     }
 
     @Transactional
-    public MealEntryDto create(Authentication authentication, CreateMealRequest request) {
+    public MealEntryDto create(Authentication authentication, @Valid CreateMealRequest request) {
         var user = currentUser(authentication);
+        JournalRules.exigerAujourdhui(request.date());
         var food = foodRepository.findById(request.foodId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aliment introuvable"));
         var entry = MealEntry.builder()
@@ -53,6 +55,7 @@ public class MealService {
         var user = currentUser(authentication);
         var entry = mealRepository.findByIdAndUserId(id, user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Repas introuvable"));
+        JournalRules.exigerAujourdhui(entry.getDate());
         mealRepository.delete(entry);
     }
 

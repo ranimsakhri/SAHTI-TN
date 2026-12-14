@@ -23,6 +23,7 @@ public class AbonnementService {
     private final AbonnementRepository abonnementRepository;
     private final PaiementRepository paiementRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     // Tarifs Premium
     private static final BigDecimal PRIX_MENSUEL =
@@ -133,6 +134,11 @@ public class AbonnementService {
                 .build();
 
         paiement = paiementRepository.save(paiement);
+
+        if (!echec) {
+            notificationService.notifier(user, "ABONNEMENT", "Abonnement Premium activé",
+                    "Votre abonnement est actif jusqu'au " + dateFin + ".");
+        }
 
         return SouscriptionResponse.builder()
                 .abonnement(convertirAbonnement(abonnement))

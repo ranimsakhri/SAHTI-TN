@@ -1,17 +1,23 @@
-package tn.rnu.isetr.sahtitn_mobile.repository
+package tn.rnu.isetr.sahtitn_mobile.repositories
 
-import tn.rnu.isetr.sahtitn_mobile.api.FoodApi
+import android.content.Context
+import tn.rnu.isetr.sahtitn_mobile.api.RetrofitClient
 import tn.rnu.isetr.sahtitn_mobile.models.FoodDto
+import tn.rnu.isetr.sahtitn_mobile.utils.SessionManager
+import tn.rnu.isetr.sahtitn_mobile.utils.appelerApi
 
 class FoodRepository(
-    private val foodApi: FoodApi
+    context: Context,
+    sessionManager: SessionManager
 ) {
 
-    suspend fun recupererAliments() =
-        foodApi.recupererAliments()
+    init {
+        RetrofitClient.init(context, sessionManager)
+    }
 
-    suspend fun rechercherAliments(
-        q: String? = null,
-        category: String? = null
-    ) = foodApi.rechercherAliments(q, category)
+    // Tous les aliments, ou recherche par nom / catégorie
+    suspend fun aliments(q: String? = null, category: String? = null): Result<List<FoodDto>> =
+        appelerApi("Impossible de charger les aliments") {
+            RetrofitClient.foodApi.rechercherAliments(q, category)
+        }
 }

@@ -10,6 +10,7 @@ import tn.sahti.backend.dto.DailyProgressDto;
 import tn.sahti.backend.dto.MealEntryDto;
 import tn.sahti.backend.repository.ActivityEntryRepository;
 import tn.sahti.backend.repository.MealEntryRepository;
+import tn.sahti.backend.repository.MealLogRepository;
 import tn.sahti.backend.repository.UserRepository;
 
 import java.math.BigDecimal;
@@ -23,6 +24,7 @@ public class ProgressService {
     private final UserRepository userRepository;
     private final MealEntryRepository mealRepository;
     private final ActivityEntryRepository activityRepository;
+    private final MealLogRepository mealLogRepository;
 
     @Transactional(readOnly = true)
     public DailyProgressDto daily(Authentication authentication, LocalDate date) {
@@ -35,9 +37,16 @@ public class ProgressService {
                 .toList();
         var activities = activityRepository.findAllByUserIdAndDateOrderByIdDesc(user.getId(), date);
         int activeMinutes = activities.stream().mapToInt(activity -> activity.getDurationMinutes()).sum();
+        var mealLogs = mealLogRepository.findAllByUserIdAndDateOrderByIdAsc(user.getId(), date)
+                .stream()
+                .map(tn.sahti.backend.dto.MealLogDto::from)
+                .toList();
         BigDecimal calories = meals.stream()
                 .map(MealEntryDto::caloriesEstimated)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new DailyProgressDto(date, calories, meals.size(), activeMinutes, activities.size());
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .add(mealLogs.stream()
+                        .map(tn.sahti.backend.dto.MealLogDto::totalCalories)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add));
+        return new DailyProgressDto(date, calories, meals.size() + mealLogs.size(), activeMinutes, activities.size());
     }
 }

@@ -2,4 +2,29 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Palette SA7TI TN (reprise des écrans existants) -->
+    <color name="sahti_bg">#75A77A</color>
+    <color name="sahti_green_dark">#1E4D3A</color>
+    <color name="sahti_green_logo">#315B41</color>
+    <color name="sahti_green_button">#49784C</color>
+    <color name="sahti_green_light">#EAF3E8</color>
+    <color name="sahti_cream">#FDF6E9</color>
+    <color name="sahti_cream_form">#FFF8EE</color>
+    <color name="sahti_gold">#F2C94C</color>
+    <color name="sahti_gold_soft">#EDD07A</color>
+    <color name="sahti_text">#263B2B</color>
+    <color name="sahti_text_secondary">#666666</color>
+    <color name="sahti_text_hint">#777777</color>
+
+    <!-- Badges de statut -->
+    <color name="badge_ok_bg">#DCEFD9</color>
+    <color name="badge_ok_text">#1E4D3A</color>
+    <color name="badge_wait_bg">#FBEBB5</color>
+    <color name="badge_wait_text">#7A5B00</color>
+    <color name="badge_ko_bg">#F6D4D1</color>
+    <color name="badge_ko_text">#8C1D18</color>
+    <color name="badge_neutral_bg">#E6E6E6</color>
+    <color name="badge_neutral_text">#555555</color>
+    <color name="sahti_danger">#B3261E</color>
 </resources>

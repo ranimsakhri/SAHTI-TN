@@ -5,25 +5,27 @@ import android.app.Activity
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
+import androidx.activity.viewModels
 import tn.rnu.isetr.sahtitn_mobile.databinding.ActivityAjouterActiviteBinding
 import tn.rnu.isetr.sahtitn_mobile.models.ActiviteRequest
-import tn.rnu.isetr.sahtitn_mobile.repositories.ActiviteRepository
 import tn.rnu.isetr.sahtitn_mobile.repositories.ProfilRepository
 import tn.rnu.isetr.sahtitn_mobile.utils.SessionManager
-import tn.rnu.isetr.sahtitn_mobile.viewmodel.ActiviteViewModel
+import tn.rnu.isetr.sahtitn_mobile.utils.JournalRules
+import tn.rnu.isetr.sahtitn_mobile.viewmodels.ActiviteViewModel
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-class AjouterActiviteActivity : AppCompatActivity() {
+class AjouterActiviteActivity : BaseAccompagnementActivity() {
 
     private lateinit var binding: ActivityAjouterActiviteBinding
-    private lateinit var activiteViewModel: ActiviteViewModel
+    private val activiteViewModel: ActiviteViewModel by viewModels { viewModelFactory }
 
     private var poidsUtilisateur = 0.0
+
+    // Mode modification (activité du jour)
+    private var modeModification = false
+    private var activiteId: Long = -1L
 
     private val activites = listOf(
         "Marche",
@@ -41,21 +43,6 @@ class AjouterActiviteActivity : AppCompatActivity() {
         binding = ActivityAjouterActiviteBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Initialiser le ViewModel
-        val repository = ActiviteRepository(
-            applicationContext,
-            SessionManager(applicationContext)
-        )
-
-        activiteViewModel = ViewModelProvider(
-            this,
-            object : ViewModelProvider.Factory {
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return ActiviteViewModel(repository) as T
-                }
-            }
-        )[ActiviteViewModel::class.java]
-
         // Observer les messages
         activiteViewModel.message.observe(this) { message ->
             if (!message.isNullOrBlank()) {
@@ -72,6 +59,19 @@ class AjouterActiviteActivity : AppCompatActivity() {
             finish()
         }
 
+        // Ouverture en mode modification depuis le journal
+        modeModification = intent.getStringExtra("mode") == "modifier"
+        if (modeModification) {
+            activiteId = intent.getLongExtra("activite_id", -1L)
+            if (activiteId == -1L) {
+                Toast.makeText(this, "Impossible de récupérer l'activité à modifier", Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
+            binding.tvTitreActivite.text = "Modifier l'activité"
+            binding.btnEnregistrerActivite.text = "Enregistrer les modifications"
+        }
+
         // Types d'activités
         val adapter = ArrayAdapter(
             this,
@@ -84,6 +84,16 @@ class AjouterActiviteActivity : AppCompatActivity() {
         )
 
         binding.spinnerTypeActivite.adapter = adapter
+
+        // Préremplir le formulaire en mode modification
+        if (modeModification) {
+            val typeExistant = intent.getStringExtra("activite_type")
+            val position = activites.indexOf(typeExistant)
+            if (position >= 0) binding.spinnerTypeActivite.setSelection(position)
+
+            val dureeExistante = intent.getIntExtra("activite_duree", 0)
+            if (dureeExistante > 0) binding.etDuree.setText(dureeExistante.toString())
+        }
 
         // Récupérer le poids depuis le profil santé
         recupererPoidsUtilisateur()
@@ -233,8 +243,20 @@ class AjouterActiviteActivity : AppCompatActivity() {
         val request = ActiviteRequest(
             type = type,
             duree = duree,
-            caloriesDepensees = calories
+            caloriesDepensees = calories,
+            date = JournalRules.aujourdhui().toString()   // une activité ne se saisit que pour aujourd'hui
         )
+
+        // Modification d'une activité du jour
+        if (modeModification) {
+            activiteViewModel.modifierActivite(activiteId, request) { succes ->
+                if (succes) {
+                    setResult(Activity.RESULT_OK)
+                    finish()
+                }
+            }
+            return
+        }
 
         // Enregistrer dans MySQL
         activiteViewModel.ajouterActivite(request) { succes ->

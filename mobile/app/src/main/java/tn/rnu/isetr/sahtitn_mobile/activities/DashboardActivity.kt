@@ -5,8 +5,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import tn.rnu.isetr.sahtitn_mobile.repositories.AbonnementRepository
+import tn.rnu.isetr.sahtitn_mobile.utils.SessionManager
 import tn.rnu.isetr.sahtitn_mobile.activities.ProfilActivity
 import tn.rnu.isetr.sahtitn_mobile.databinding.ActivityDashboardBinding
+import tn.rnu.isetr.sahtitn_mobile.fragments.AccompagnementFragment
 import tn.rnu.isetr.sahtitn_mobile.fragments.AccueilFragment
 import tn.rnu.isetr.sahtitn_mobile.fragments.JournalFragment
 import tn.rnu.isetr.sahtitn_mobile.fragments.RecettesFragment
@@ -67,11 +72,9 @@ class DashboardActivity : AppCompatActivity() {
                 }
 
                 R.id.nav_accompagnement -> {
-                    Toast.makeText(
-                        this,
-                        "Accompagnement : bientôt disponible",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    supportFragmentManager.beginTransaction()
+                        .replace(R.id.fragmentContainer, AccompagnementFragment())
+                        .commit()
                     true
                 }
 
@@ -84,6 +87,14 @@ class DashboardActivity : AppCompatActivity() {
 
                 else -> false
             }
+        }
+    }
+
+    // Garde l'état Premium en cache à jour (scan de plat, plans…) : le backend reste l'autorité
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch {
+            AbonnementRepository(applicationContext, SessionManager(applicationContext)).monAbonnement()
         }
     }
 }

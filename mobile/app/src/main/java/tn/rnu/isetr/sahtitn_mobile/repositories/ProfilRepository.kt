@@ -1,9 +1,10 @@
 
 package tn.rnu.isetr.sahtitn_mobile.repositories
 
-import ProfilRequest
+
 import android.content.Context
 import tn.rnu.isetr.sahtitn_mobile.api.RetrofitClient
+import tn.rnu.isetr.sahtitn_mobile.models.ProfilRequest
 //import tn.rnu.isetr.sahtitn_mobile.models.ProfilRequest
 import tn.rnu.isetr.sahtitn_mobile.models.ProfilResponse
 import tn.rnu.isetr.sahtitn_mobile.utils.SessionManager

@@ -11,6 +11,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import tn.sahti.backend.entity.*;
 import tn.sahti.backend.repository.ActivityEntryRepository;
 import tn.sahti.backend.repository.MealEntryRepository;
+import tn.sahti.backend.repository.MealLogRepository;
 import tn.sahti.backend.repository.UserRepository;
 
 import java.math.BigDecimal;
@@ -30,6 +31,9 @@ class ProgressServiceTest {
     private MealEntryRepository mealRepository;
     @Mock
     private ActivityEntryRepository activityRepository;
+
+    @Mock
+    private MealLogRepository mealLogRepository;
     @InjectMocks
     private ProgressService service;
 

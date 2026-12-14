@@ -7,9 +7,12 @@ import org.springframework.data.repository.query.Param;
 import tn.sahti.backend.entity.Food;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface FoodRepository extends JpaRepository<Food, Long> {
     boolean existsByName(String name);
+
+    Optional<Food> findByName(String name);
 
     @Query("""
             select f from Food f

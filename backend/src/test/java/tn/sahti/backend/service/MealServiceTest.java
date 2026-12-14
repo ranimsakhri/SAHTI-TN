@@ -53,7 +53,7 @@ class MealServiceTest {
         });
 
         var result = service.create(authentication(user.getEmail()),
-                new CreateMealRequest(3L, MealType.DEJEUNER, LocalDate.now(), BigDecimal.valueOf(200)));
+                new CreateMealRequest(3L, MealType.DEJEUNER, JournalRules.aujourdhui(), BigDecimal.valueOf(200)));
 
         assertEquals("Lablabi", result.foodName());
         assertEquals(BigDecimal.valueOf(250), result.caloriesEstimated());

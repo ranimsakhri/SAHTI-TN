@@ -1,3 +1,5 @@
+package tn.rnu.isetr.sahtitn_mobile.models
+
 data class ProfilRequest(
     val dateNaissance: String,
     val sexe: String,

@@ -33,6 +33,7 @@ public class ActivityService {
 
     @Transactional
     public ActivityEntryDto create(Authentication authentication, CreateActivityRequest request) {
+        JournalRules.exigerAujourdhui(request.date());
         var entry = ActivityEntry.builder()
                 .user(currentUser(authentication))
                 .type(request.type().trim())
@@ -49,6 +50,7 @@ public class ActivityService {
         var user = currentUser(authentication);
         var entry = activityRepository.findByIdAndUserId(id, user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Activité introuvable"));
+        JournalRules.exigerAujourdhui(entry.getDate());
         activityRepository.delete(entry);
     }
 

@@ -44,7 +44,7 @@ class ActivityServiceTest {
         });
 
         var result = service.create(authentication(user.getEmail()),
-                new CreateActivityRequest("  Marche  ", LocalDate.now(), 35, ActivityIntensity.MODEREE, "  Parc  "));
+                new CreateActivityRequest("  Marche  ", JournalRules.aujourdhui(), 35, ActivityIntensity.MODEREE, "  Parc  "));
 
         assertEquals(11L, result.id());
         assertEquals("Marche", result.type());

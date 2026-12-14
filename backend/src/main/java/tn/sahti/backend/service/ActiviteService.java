@@ -1,11 +1,12 @@
-
 package tn.sahti.backend.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import tn.sahti.backend.dto.ActiviteRequest;
 import tn.sahti.backend.dto.ActiviteResponse;
@@ -28,11 +29,9 @@ public class ActiviteService {
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
 
-        String email = authentication.getName();
-
-        return userRepository.findByEmail(email)
+        return userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() ->
-                        new RuntimeException("Utilisateur introuvable"));
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
     }
 
     @Transactional
@@ -40,29 +39,60 @@ public class ActiviteService {
 
         User user = utilisateurConnecte();
 
+        // Règle : on ne saisit une activité que pour aujourd'hui
+        LocalDate date = request.getDate() == null ? JournalRules.aujourdhui() : request.getDate();
+        JournalRules.exigerAujourdhui(date);
+
         Activite activite = Activite.builder()
-                .type(request.getType())
+                .type(request.getType().trim())
                 .duree(request.getDuree())
                 .caloriesDepensees(request.getCaloriesDepensees())
-                .dateEnregistrement(LocalDate.now())
+                .dateEnregistrement(date)
                 .user(user)
                 .build();
 
-        Activite saved = activiteRepository.save(activite);
-
-        return convertirEnResponse(saved);
+        return convertirEnResponse(activiteRepository.save(activite));
     }
 
-    public List<ActiviteResponse> recupererActivitesDuJour() {
+    // Activités d'un jour donné (aujourd'hui par défaut) : consultation autorisée pour les jours passés
+    @Transactional(readOnly = true)
+    public List<ActiviteResponse> recupererActivites(LocalDate date) {
 
         User user = utilisateurConnecte();
+        LocalDate jour = date == null ? JournalRules.aujourdhui() : date;
 
         return activiteRepository
-                .findAllByUser_IdAndDateEnregistrementOrderByIdDesc(
-                        user.getId(), LocalDate.now())
+                .findAllByUser_IdAndDateEnregistrementOrderByIdDesc(user.getId(), jour)
                 .stream()
                 .map(this::convertirEnResponse)
                 .toList();
+    }
+
+    // Modification d'une activité : uniquement le jour même (comme les repas du jour)
+    @Transactional
+    public ActiviteResponse modifierActivite(Long id, ActiviteRequest request) {
+
+        User user = utilisateurConnecte();
+
+        Activite activite = activiteRepository
+                .findByIdAndUser_Id(id, user.getId())
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Activité introuvable"));
+
+        // Règle : seules les activités du jour courant peuvent être modifiées
+        JournalRules.exigerAujourdhui(activite.getDateEnregistrement());
+
+        // La date d'une activité ne change jamais
+        if (request.getDate() != null && !request.getDate().equals(activite.getDateEnregistrement())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La date de l'activité ne peut pas être modifiée");
+        }
+
+        activite.setType(request.getType().trim());
+        activite.setDuree(request.getDuree());
+        activite.setCaloriesDepensees(request.getCaloriesDepensees());
+
+        return convertirEnResponse(activiteRepository.save(activite));
     }
 
     @Transactional
@@ -73,7 +103,9 @@ public class ActiviteService {
         Activite activite = activiteRepository
                 .findByIdAndUser_Id(id, user.getId())
                 .orElseThrow(() ->
-                        new RuntimeException("Activité introuvable"));
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Activité introuvable"));
+
+        JournalRules.exigerAujourdhui(activite.getDateEnregistrement());
 
         activiteRepository.delete(activite);
     }
@@ -86,6 +118,7 @@ public class ActiviteService {
                 .duree(activite.getDuree())
                 .caloriesDepensees(activite.getCaloriesDepensees())
                 .dateEnregistrement(activite.getDateEnregistrement())
+                .modifiable(JournalRules.estModifiable(activite.getDateEnregistrement()))
                 .build();
     }
 }

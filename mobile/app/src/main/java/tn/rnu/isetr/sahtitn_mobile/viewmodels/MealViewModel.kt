@@ -1,4 +1,3 @@
-
 package tn.rnu.isetr.sahtitn_mobile.viewmodels
 
 import androidx.lifecycle.LiveData
@@ -6,101 +5,80 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
-import tn.rnu.isetr.sahtitn_mobile.models.CreateMealRequest
-import tn.rnu.isetr.sahtitn_mobile.models.MealEntryDto
-import tn.rnu.isetr.sahtitn_mobile.repository.MealRepository
+import tn.rnu.isetr.sahtitn_mobile.models.CreateMealLogRequest
+import tn.rnu.isetr.sahtitn_mobile.models.MealLogResponse
+import tn.rnu.isetr.sahtitn_mobile.repositories.MealRepository
 
 class MealViewModel(
     private val repository: MealRepository
 ) : ViewModel() {
 
-    private val _mealsResult =
-        MutableLiveData<Result<List<MealEntryDto>>>()
+    private val _mealsResult = MutableLiveData<Result<List<MealLogResponse>>>()
+    val mealsResult: LiveData<Result<List<MealLogResponse>>> = _mealsResult
 
-    val mealsResult: LiveData<Result<List<MealEntryDto>>> =
-        _mealsResult
-
-    private val _operationResult =
-        MutableLiveData<Result<String>>()
-
-    val operationResult: LiveData<Result<String>> =
-        _operationResult
+    private val _operationResult = MutableLiveData<Result<String>>()
+    val operationResult: LiveData<Result<String>> = _operationResult
 
     private val _isLoading = MutableLiveData<Boolean>()
-
     val isLoading: LiveData<Boolean> = _isLoading
 
-    // Afficher les repas d'une journée
+    // Repas d'une journée (consultation autorisée pour les jours passés)
     fun chargerRepas(date: String? = null) {
         viewModelScope.launch {
             _isLoading.value = true
-
             try {
-                chargerRepasInterne(date)
+                _mealsResult.value = repository.repasDuJour(date)
             } finally {
                 _isLoading.value = false
             }
         }
     }
 
-    // Ajouter un repas
-    fun ajouterRepas(request: CreateMealRequest) {
+    // Ajouter un repas composé d'ingrédients (calories = somme des ingrédients)
+    fun ajouterRepas(request: CreateMealLogRequest) {
         viewModelScope.launch {
             _isLoading.value = true
-
             try {
-                val response = repository.ajouterRepas(request)
-
-                if (response.isSuccessful) {
-
-                    // Actualiser la liste des repas
-                    chargerRepasInterne(request.date)
-
-                    _operationResult.value =
-                        Result.success("Repas ajouté avec succès")
-
-                } else {
-                    _operationResult.value = Result.failure(
-                        Exception(
-                            "Erreur lors de l'ajout : ${response.code()}"
-                        )
-                    )
-                }
-
-            } catch (e: Exception) {
-                _operationResult.value = Result.failure(e)
-
+                _operationResult.value = repository.ajouter(request)
+                    .map { "Repas enregistré (${it.totalCalories.toInt()} kcal)" }
             } finally {
                 _isLoading.value = false
             }
         }
     }
 
-    // Supprimer un repas
+    // Supprimer un repas (refusé par le backend pour un jour passé)
     fun supprimerRepas(id: Long, date: String? = null) {
         viewModelScope.launch {
             _isLoading.value = true
+            try {
+                val resultat = repository.supprimer(id)
+                _operationResult.value = resultat.map { "Repas supprimé" }
+                if (resultat.isSuccess) {
+                    _mealsResult.value = repository.repasDuJour(date)
+                }
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+
+    fun modifierRepas(id: Long, request: CreateMealLogRequest) {
+        viewModelScope.launch {
+            _isLoading.value = true
 
             try {
-                val response = repository.supprimerRepas(id)
+                val resultat = repository.modifier(id, request)
 
-                if (response.isSuccessful) {
-
-                    chargerRepasInterne(date)
-
+                resultat.onSuccess {
                     _operationResult.value =
-                        Result.success("Repas supprimé avec succès")
+                        Result.success("Repas modifié avec succès")
 
-                } else {
-                    _operationResult.value = Result.failure(
-                        Exception(
-                            "Erreur lors de la suppression : ${response.code()}"
-                        )
-                    )
+                    chargerRepas(request.date)
+                }.onFailure { erreur ->
+                    _operationResult.value = Result.failure(erreur)
                 }
-
-            } catch (e: Exception) {
-                _operationResult.value = Result.failure(e)
 
             } finally {
                 _isLoading.value = false
@@ -108,18 +86,4 @@ class MealViewModel(
         }
     }
 
-    // Fonction interne pour récupérer les repas
-    private suspend fun chargerRepasInterne(date: String?) {
-
-        val response = repository.recupererRepas(date)
-
-        if (response.isSuccessful) {
-            _mealsResult.value =
-                Result.success(response.body() ?: emptyList())
-        } else {
-            _mealsResult.value = Result.failure(
-                Exception("Erreur serveur : ${response.code()}")
-            )
-        }
-    }
 }

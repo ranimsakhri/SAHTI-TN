@@ -53,4 +53,10 @@ dependencies {
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // Sprint 3 : listes (professionnels, messages, rendez-vous…)
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
+
+    // Orientation EXIF des photos de plats (scan IA)
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
 }

@@ -1,7 +1,7 @@
 
 package tn.rnu.isetr.sahtitn_mobile.activities
 
-import ProfilRequest
+//import ProfilRequest
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
@@ -13,6 +13,7 @@ import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import tn.rnu.isetr.sahtitn_mobile.databinding.ActivityProfilBinding
+import tn.rnu.isetr.sahtitn_mobile.models.ProfilRequest
 //import tn.rnu.isetr.sahtitn_mobile.models.ProfilRequest
 import tn.rnu.isetr.sahtitn_mobile.models.ProfilResponse
 import tn.rnu.isetr.sahtitn_mobile.repositories.ProfilRepository

@@ -40,196 +40,252 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="Aujourd'hui"
-                android:textColor="#777777"
+                android:textColor="#4A4A4A"
                 android:textSize="15sp" />
 
-            <Button
-                android:id="@+id/btnChoisirDate"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:minHeight="52dp"
-                android:text="📅 Choisir une date"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#1E4D3A"
-                app:cornerRadius="14dp" />
+                android:orientation="horizontal">
 
-            <!-- Résumé des calories -->
+                <Button
+                    android:id="@+id/btnChoisirDate"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:backgroundTint="#1E4D3A"
+                    android:minHeight="52dp"
+                    android:text="📅 Choisir une date"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    app:cornerRadius="14dp" />
+
+                <Button
+                    android:id="@+id/btnRetourAujourdhui"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:backgroundTint="#EDD07A"
+                    android:minHeight="52dp"
+                    android:text="Aujourd'hui"
+                    android:textAllCaps="false"
+                    android:textColor="#1E4D3A"
+                    android:visibility="gone"
+                    app:cornerRadius="14dp" />
+
+            </LinearLayout>
+
+            <!-- Bandeau jour passé : lecture seule -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardLectureSeule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="#FBEBB5"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="14dp"
+                    android:text="🔒 Jour passé : consultation uniquement. Les repas et les activités d'un jour passé ne peuvent plus être ajoutés, modifiés ou supprimés."
+                    android:textColor="#7A5B00"
+                    android:textSize="13sp" />
+
+            </com.google.android.material.card.MaterialCardView>
+
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                app:cardBackgroundColor="#EAF3E8"
+                android:layout_marginTop="16dp"
+                app:cardBackgroundColor="#E0FFF8EE"
                 app:cardCornerRadius="20dp"
-                app:cardElevation="3dp">
+                app:cardElevation="4dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
+                    android:orientation="horizontal"
+                    android:padding="16dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Calories consommées"
-                        android:textColor="#1E4D3A"
-                        android:textSize="16sp" />
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/tvCalories"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0 kcal"
-                        android:textColor="#1E4D3A"
-                        android:textSize="32sp"
-                        android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Consommées"
+                            android:textColor="#777777"
+                            android:textSize="13sp" />
 
-                    <TextView
-                        android:id="@+id/tvRepas"
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:id="@+id/tvCalories"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="0 kcal"
+                            android:textColor="#1E4D3A"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvRepas"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="0 repas"
+                            android:textColor="#777777"
+                            android:textSize="12sp" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="0 repas enregistrés"
-                        android:textColor="#555555"
-                        android:textSize="14sp" />
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Dépensées"
+                            android:textColor="#777777"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvCaloriesDepensees"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="0 kcal"
+                            android:textColor="#1E4D3A"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvBilan"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Bilan : 0 kcal"
+                            android:textColor="#777777"
+                            android:textSize="12sp" />
+
+                    </LinearLayout>
 
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Calories dépensées -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardBackgroundColor="#FFF0D8"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="3dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Calories dépensées"
-                        android:textColor="#704D20"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        android:id="@+id/tvCaloriesDepensees"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0 kcal"
-                        android:textColor="#704D20"
-                        android:textSize="28sp"
-                        android:textStyle="bold" />
-
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Boutons -->
             <Button
                 android:id="@+id/btnAjouterRepas"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="16dp"
+                android:backgroundTint="#EDD07A"
                 android:minHeight="52dp"
                 android:text="+ Ajouter un repas"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#1E4D3A"
+                android:textColor="#1E4D3A"
                 app:cornerRadius="14dp" />
 
             <Button
                 android:id="@+id/btnAjouterActivite"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
+                android:backgroundTint="#1E4D3A"
                 android:minHeight="52dp"
                 android:text="+ Ajouter une activité"
                 android:textAllCaps="false"
-                android:textColor="#1E4D3A"
-                android:backgroundTint="#F2C94C"
+                android:textColor="#FFFFFF"
                 app:cornerRadius="14dp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
-                android:text="Mes repas du jour"
-                android:textColor="#1E4D3A"
-                android:textSize="19sp"
-                android:textStyle="bold" />
-
-            <!-- Liste des repas : carte claire semi-transparente pour la lisibilité -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="16dp"
                 app:cardBackgroundColor="#E0FFF8EE"
                 app:cardCornerRadius="20dp"
-                app:cardElevation="0dp">
+                app:cardElevation="4dp">
 
                 <LinearLayout
-                    android:id="@+id/layoutListeRepas"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tvTitreRepas"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Repas du jour"
+                        android:textColor="#1E4D3A"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutListeRepas"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
 
                     <TextView
                         android:id="@+id/tvListeRepasVide"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Aucun repas enregistré pour le moment."
+                        android:layout_marginTop="8dp"
+                        android:text="Aucun repas enregistré."
                         android:textColor="#777777"
                         android:textSize="14sp" />
 
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Mes activités du jour"
-                android:textColor="#1E4D3A"
-                android:textSize="20sp"
-                android:textStyle="bold"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="12dp" />
-
-            <!-- Liste des activités -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
                 app:cardBackgroundColor="#E0FFF8EE"
                 app:cardCornerRadius="20dp"
-                app:cardElevation="0dp">
+                app:cardElevation="4dp">
 
                 <LinearLayout
-                    android:id="@+id/layoutListeActivites"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
                     <TextView
+                        android:id="@+id/tvTitreActivites"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Activités du jour"
+                        android:textColor="#1E4D3A"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutListeActivites"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Aucune activité enregistrée pour le moment."
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/tvListeActivitesVide"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Aucune activité enregistrée."
                         android:textColor="#777777"
-                        android:textSize="14sp"
-                        android:padding="12dp" />
+                        android:textSize="14sp" />
 
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>

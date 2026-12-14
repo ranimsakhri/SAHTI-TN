@@ -1,12 +1,13 @@
 
 package tn.rnu.isetr.sahtitn_mobile.viewmodels
 
-import ProfilRequest
+
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import tn.rnu.isetr.sahtitn_mobile.models.ProfilRequest
 //import tn.rnu.isetr.sahtitn_mobile.models.ProfilRequest
 import tn.rnu.isetr.sahtitn_mobile.models.ProfilResponse
 import tn.rnu.isetr.sahtitn_mobile.repositories.ProfilRepository

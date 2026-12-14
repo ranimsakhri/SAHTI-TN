@@ -1,4 +1,3 @@
-
 package tn.sahti.backend.dto;
 
 import lombok.*;
@@ -17,4 +16,7 @@ public class ActiviteResponse {
     private Integer duree;
     private Integer caloriesDepensees;
     private LocalDate dateEnregistrement;
+
+    // false pour un jour passé : l'activité est en lecture seule
+    private Boolean modifiable;
 }

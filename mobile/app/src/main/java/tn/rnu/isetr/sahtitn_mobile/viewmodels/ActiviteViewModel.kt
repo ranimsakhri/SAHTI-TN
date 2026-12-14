@@ -1,5 +1,4 @@
-
-package tn.rnu.isetr.sahtitn_mobile.viewmodel
+package tn.rnu.isetr.sahtitn_mobile.viewmodels
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -23,17 +22,13 @@ class ActiviteViewModel(
     private val _chargement = MutableLiveData<Boolean>()
     val chargement: LiveData<Boolean> = _chargement
 
-    fun recupererActivites() {
+    // Activités d'un jour donné (aujourd'hui si la date est nulle)
+    fun recupererActivites(date: String? = null) {
         viewModelScope.launch {
             _chargement.value = true
-            val resultat = repository.recupererActivites()
-
-            resultat.onSuccess {
-                _activites.value = it
-            }.onFailure {
-                _message.value = it.message ?: "Erreur lors du chargement des activités"
-            }
-
+            repository.recupererActivites(date)
+                .onSuccess { _activites.value = it }
+                .onFailure { _message.value = it.message ?: "Erreur lors du chargement des activités" }
             _chargement.value = false
         }
     }
@@ -42,31 +37,48 @@ class ActiviteViewModel(
         viewModelScope.launch {
             _chargement.value = true
 
-            val resultat = repository.ajouterActivite(request)
-
-            resultat.onSuccess {
-                _message.value = "Activité ajoutée avec succès"
-                recupererActivites()
-                onResult(true)
-            }.onFailure {
-                _message.value = it.message ?: "Erreur lors de l'ajout de l'activité"
-                onResult(false)
-            }
+            repository.ajouterActivite(request)
+                .onSuccess {
+                    _message.value = "Activité ajoutée avec succès"
+                    onResult(true)
+                }
+                .onFailure {
+                    _message.value = it.message ?: "Erreur lors de l'ajout de l'activité"
+                    onResult(false)
+                }
 
             _chargement.value = false
         }
     }
 
-    fun supprimerActivite(id: Long) {
+    fun modifierActivite(id: Long, request: ActiviteRequest, onResult: (Boolean) -> Unit) {
         viewModelScope.launch {
-            val resultat = repository.supprimerActivite(id)
+            _chargement.value = true
 
-            resultat.onSuccess {
-                _message.value = "Activité supprimée avec succès"
-                recupererActivites()
-            }.onFailure {
-                _message.value = it.message ?: "Erreur lors de la suppression"
-            }
+            repository.modifierActivite(id, request)
+                .onSuccess {
+                    _message.value = "Activité modifiée avec succès"
+                    onResult(true)
+                }
+                .onFailure {
+                    _message.value = it.message ?: "Erreur lors de la modification de l'activité"
+                    onResult(false)
+                }
+
+            _chargement.value = false
+        }
+    }
+
+    fun supprimerActivite(id: Long, date: String? = null) {
+        viewModelScope.launch {
+            repository.supprimerActivite(id)
+                .onSuccess {
+                    _message.value = "Activité supprimée avec succès"
+                    recupererActivites(date)
+                }
+                .onFailure {
+                    _message.value = it.message ?: "Erreur lors de la suppression"
+                }
         }
     }
 }

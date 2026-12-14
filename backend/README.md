@@ -39,3 +39,7 @@ demonstration. The shared client APIs are:
 
 Profile, meal, activity, and progress endpoints require a client JWT. Meal
 calories are estimates derived from the selected catalog food and quantity.
+
+## Paiement en mode simulation
+
+Le parcours local utilise une simulation gratuite : aucune carte ni aucun identifiant Konnect ne sont requis. La validation active un abonnement dans l application sans prelevement reel. Les references `DEMO-` indiquent cette simulation.

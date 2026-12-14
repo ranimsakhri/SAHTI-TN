@@ -24,6 +24,12 @@ export class Journal implements OnInit {
   readonly meals = signal<MealEntry[]>([]);
   readonly activities = signal<ActivityEntry[]>([]);
   readonly caloriesEstimated = signal(0);
+  get estimatedMealCalories() {
+    const per100 = this.customFoodMode
+      ? Number(this.customCaloriesPer100g)
+      : this.foods().find((food) => food.id === Number(this.selectedFoodId))?.caloriesPer100g ?? 0;
+    return Math.round((per100 * Number(this.quantityGrams)) / 100);
+  }
   readonly activeMinutes = signal(0);
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -38,6 +44,9 @@ export class Journal implements OnInit {
   });
 
   selectedFoodId = 0;
+  customFoodMode = false;
+  customFoodName = '';
+  customCaloriesPer100g: number | null = null;
   mealType = 'PETIT_DEJEUNER';
   quantityGrams = 100;
   activityType = 'Marche';
@@ -67,19 +76,27 @@ export class Journal implements OnInit {
   addMeal() {
     this.error.set('');
     this.success.set('');
-    if (!this.selectedFoodId || !Number.isFinite(this.quantityGrams) || this.quantityGrams < 1) {
-      this.error.set('Choisissez un aliment et une quantité valide.');
+    const validFood = this.customFoodMode
+      ? !!this.customFoodName.trim() && this.customCaloriesPer100g !== null && Number.isFinite(Number(this.customCaloriesPer100g)) && Number(this.customCaloriesPer100g) >= 0
+      : !!this.selectedFoodId;
+    if (!validFood || !Number.isFinite(this.quantityGrams) || this.quantityGrams < 1) {
+      this.error.set(this.customFoodMode ? 'Indiquez le nom de l’aliment, ses kcal pour 100 g et une quantité valide.' : 'Choisissez un aliment et une quantité valide.');
       return;
     }
     this.saving.set(true);
     this.wellness.addMeal({
-      foodId: this.selectedFoodId,
+      ...(this.customFoodMode
+        ? { customFoodName: this.customFoodName.trim(), customCaloriesPer100g: Number(this.customCaloriesPer100g) }
+        : { foodId: Number(this.selectedFoodId) }),
       type: this.mealType,
       date: this.date(),
       quantityGrams: this.quantityGrams,
     }).subscribe({
       next: () => {
         this.success.set('Repas ajouté à votre journal.');
+        this.customFoodName = '';
+        this.customCaloriesPer100g = null;
+        this.selectedFoodId = 0;
         this.loadDay();
         this.saving.set(false);
       },

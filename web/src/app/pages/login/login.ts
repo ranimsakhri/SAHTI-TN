@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, errMsg } from '../../services/auth';
 import { AuthShell } from '../../shared/auth-shell';
 
@@ -28,7 +28,8 @@ import { AuthShell } from '../../shared/auth-shell';
           <a class="lien" routerLink="/forgot-password">Mot de passe oublié ?</a>
         </div>
 
-        @if (error()) { <div class="alert alert-err">{{ error() }}</div> }
+        @if (sessionExpired) { <div class="alert alert-err">Votre session a expiré. Reconnectez-vous pour continuer.</div> }
+      @if (error()) { <div class="alert alert-err">{{ error() }}</div> }
 
         <button class="btn btn-primary" type="submit" [disabled]="f.invalid || loading()">
           {{ loading() ? 'Connexion...' : 'Se connecter' }}
@@ -45,6 +46,7 @@ import { AuthShell } from '../../shared/auth-shell';
 export class Login {
   private auth = inject(AuthService);
   private router = inject(Router);
+  readonly sessionExpired = inject(ActivatedRoute).snapshot.queryParamMap.has('session-expired');
 
   email = '';
   password = '';
@@ -56,10 +58,10 @@ export class Login {
     this.loading.set(true);
     const email = this.email.trim();
     this.auth.login({ email: email.includes('@') ? email : `${email}@gmail.com`, password: this.password }).subscribe({
-      next: () => this.router.navigate(['/dashboard']),
+        next: (user) => this.router.navigate([user.role === 'ADMIN' ? '/admin' : user.role === 'NUTRITIONNISTE' ? '/professional/nutrition' : user.role === 'COACH' ? '/professional' : '/dashboard']),
       error: (e) => {
         this.loading.set(false);
-        this.error.set(errMsg(e, 'Connexion impossible'));
+        this.error.set(e?.status === 401 ? 'E-mail ou mot de passe incorrect.' : errMsg(e, 'Connexion impossible'));
       },
     });
   }

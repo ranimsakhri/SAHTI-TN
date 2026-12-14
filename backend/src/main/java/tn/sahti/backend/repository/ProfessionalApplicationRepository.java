@@ -12,4 +12,5 @@ public interface ProfessionalApplicationRepository extends JpaRepository<Profess
     Optional<ProfessionalApplication> findByUser(User user);
     List<ProfessionalApplication> findAllByOrderBySubmittedAtDesc();
     List<ProfessionalApplication> findByStatusOrderBySubmittedAtDesc(ApplicationStatus status);
+    long countByStatus(ApplicationStatus status);
 }

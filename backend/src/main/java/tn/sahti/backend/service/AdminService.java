@@ -22,6 +22,7 @@ public class AdminService {
     private final UserRepository userRepository;
     private final FileStorageService fileStorage;
 
+    @Transactional(readOnly = true)
     public List<ProfessionalApplicationDto> list(ApplicationStatus status) {
         List<ProfessionalApplication> items = (status == null)
                 ? applicationRepository.findAllByOrderBySubmittedAtDesc()

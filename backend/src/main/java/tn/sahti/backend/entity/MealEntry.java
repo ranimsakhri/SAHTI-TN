@@ -23,9 +23,15 @@ public class MealEntry {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @ManyToOne(fetch = FetchType.EAGER, optional = false)
-    @JoinColumn(name = "food_id", nullable = false)
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "food_id")
     private Food food;
+
+    @Column(length = 120)
+    private String customFoodName;
+
+    @Column(precision = 7, scale = 2)
+    private BigDecimal customCaloriesPer100g;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)

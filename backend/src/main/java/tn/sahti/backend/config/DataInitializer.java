@@ -3,6 +3,7 @@ package tn.sahti.backend.config;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import tn.sahti.backend.entity.Role;
@@ -22,6 +23,7 @@ public class DataInitializer implements CommandLineRunner {
     private final UserRepository userRepository;
     private final FoodRepository foodRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
 
     @Value("${sahti.admin.email}")
     private String adminEmail;
@@ -31,6 +33,7 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        jdbcTemplate.execute("ALTER TABLE coaching_requests MODIFY COLUMN status VARCHAR(20) NOT NULL");
         if (!userRepository.existsByEmail(adminEmail)) {
             userRepository.save(User.builder()
                     .nom("Admin")

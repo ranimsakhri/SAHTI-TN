@@ -40,4 +40,14 @@ public class ProgressService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new DailyProgressDto(date, calories, meals.size(), activeMinutes, activities.size());
     }
+
+    @Transactional(readOnly = true)
+    public DailyProgressDto dailyForClient(Long clientId, LocalDate date) {
+        List<MealEntryDto> meals = mealRepository.findAllByUserIdAndDateOrderByTypeAscIdAsc(clientId, date)
+                .stream().map(MealEntryDto::from).toList();
+        var activities = activityRepository.findAllByUserIdAndDateOrderByIdDesc(clientId, date);
+        int activeMinutes = activities.stream().mapToInt(activity -> activity.getDurationMinutes()).sum();
+        BigDecimal calories = meals.stream().map(MealEntryDto::caloriesEstimated).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new DailyProgressDto(date, calories, meals.size(), activeMinutes, activities.size());
+    }
 }

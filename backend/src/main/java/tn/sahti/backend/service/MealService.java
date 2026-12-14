@@ -36,11 +36,18 @@ public class MealService {
     @Transactional
     public MealEntryDto create(Authentication authentication, CreateMealRequest request) {
         var user = currentUser(authentication);
-        var food = foodRepository.findById(request.foodId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aliment introuvable"));
+        boolean catalogFood = request.foodId() != null;
+        if (catalogFood && (request.customFoodName() != null || request.customCaloriesPer100g() != null))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisissez un aliment du catalogue ou une saisie libre, pas les deux");
+        if (!catalogFood && (request.customFoodName() == null || request.customFoodName().isBlank() || request.customCaloriesPer100g() == null))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pour une saisie libre, indiquez le nom et les calories pour 100 g (étiquette ou estimation)");
+        var food = catalogFood ? foodRepository.findById(request.foodId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aliment introuvable")) : null;
         var entry = MealEntry.builder()
                 .user(user)
                 .food(food)
+                .customFoodName(catalogFood ? null : request.customFoodName().trim())
+                .customCaloriesPer100g(catalogFood ? null : request.customCaloriesPer100g())
                 .type(request.type())
                 .date(request.date())
                 .quantityGrams(request.quantityGrams())

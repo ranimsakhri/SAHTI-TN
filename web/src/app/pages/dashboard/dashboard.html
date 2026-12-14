@@ -98,6 +98,8 @@
           <span class="nav-badge">+</span>
         </button>
 
+        <a class="nav-item" routerLink="/client/care">Mes suivis professionnels</a>
+
         @if (isChildAccount) {
           <button
             type="button"
@@ -444,15 +446,19 @@
                 </button>
               }
             </div>
+            <button type="button" class="secondary-button" (click)="reloadPublishedRecipes()" [disabled]="recipeLoading()">Actualiser les recettes</button>
           </div>
 
           <div class="recipe-grid">
+            @if (recipeLoading()) { <div class="recipe-empty" role="status"><b>Chargement des recettes…</b></div> }
+            @if (!recipeLoading() && recipeLoadError()) { <div class="recipe-empty" role="alert"><b>{{ recipeLoadError() }}</b></div> }
             @for (recipe of filteredRecipes; track recipe.id) {
               <article class="recipe-card">
                 <div
                   class="recipe-image"
                   [attr.data-recipe]="recipe.id"
                 >
+                  @if (recipe.imageUrl) { <img class="recipe-photo" [src]="recipe.imageUrl" [alt]="recipe.name" loading="lazy"> }
                   <span class="recipe-category">
                     {{ recipe.category }}
                   </span>
@@ -461,11 +467,13 @@
                     <span class="recipe-calories child-recipe-label">
                       Pour les enfants
                     </span>
-                  } @else {
+                  } @else if (recipe.calories !== null) {
                     <span class="recipe-calories">
                       {{ recipe.calories }}
                       <small>kcal</small>
                     </span>
+                  } @else {
+                    <span class="recipe-calories">Calories à préciser</span>
                   }
                 </div>
 
@@ -488,10 +496,15 @@
                       <span>Recette familiale · épices douces</span>
                       <span>Adapter la portion à l’appétit</span>
                     </div>
-                  } @else {
+                  } @else if (recipe.calories !== null) {
                     <div class="recipe-card-foot">
                       <span>Calories estimées / portion</span>
                       <span>≈ {{ recipe.calories }} kcal</span>
+                    </div>
+                  } @else {
+                    <div class="recipe-card-foot">
+                      <span>Portion</span>
+                      <span>Selon les ingrédients choisis</span>
                     </div>
                   }
                 </div>
@@ -1235,7 +1248,7 @@
 
                   <span class="service-copy">
                     <b>Nutrition</b>
-                    <small>Suivi avec un·e nutritionniste</small>
+                    <small>Suivi avec un·e nutritionniste · formule choisie après acceptation</small>
                   </span>
 
                   <strong>20 <small>DT/mois</small></strong>
@@ -1256,31 +1269,11 @@
 
                   <span class="service-copy">
                     <b>Coaching sportif</b>
-                    <small>Suivi avec un·e coach</small>
+                    <small>Suivi avec un·e coach · formule choisie après acceptation</small>
                   </span>
 
                   <strong>20 <small>DT/mois</small></strong>
                 </label>
-              </div>
-
-              <div class="billing-switch" aria-label="Période de facturation">
-                <button
-                  type="button"
-                  [class.active]="billingCycle() === 'MONTHLY'"
-                  (click)="chooseBillingCycle('MONTHLY')"
-                >
-                  Mensuel
-                </button>
-
-                <button
-                  type="button"
-                  [class.active]="billingCycle() === 'ANNUAL'"
-                  [disabled]="selectedServices.length !== 2"
-                  (click)="chooseBillingCycle('ANNUAL')"
-                >
-                  Annuel
-                  <span>−20 DT</span>
-                </button>
               </div>
 
               <div class="selected-price">
@@ -1302,18 +1295,11 @@
                     {{ subscriptionPrice }}
                     <small>DT</small>
                     <span>
-                      / {{ billingCycle() === 'ANNUAL' ? 'an' : 'mois' }}
+                      / mois
                     </span>
                   </strong>
                 }
               </div>
-
-              @if (annualSavings) {
-                <p class="annual-saving">
-                  Vous économisez 20 DT sur l’année
-                  (400 DT au lieu de 420 DT).
-                </p>
-              }
 
               <ul class="service-benefits">
                 <li>Échange direct avec le professionnel</li>
@@ -1323,15 +1309,17 @@
 
               <label class="form-field">
                 <span>
-                  Quelques mots sur votre besoin
-                  <small>(facultatif)</small>
+                  Décrivez votre objectif et vos besoins
+                  <small>(obligatoire · au moins 10 caractères)</small>
                 </span>
                 <textarea
                   [(ngModel)]="requestNote"
                   name="requestNote"
                   rows="3"
                   maxlength="500"
-                  placeholder="Votre objectif, vos disponibilités..."
+                  minlength="10"
+                  required
+                  placeholder="Votre objectif, votre situation et vos attentes..."
                 ></textarea>
               </label>
 
@@ -1342,9 +1330,7 @@
                   [(ngModel)]="requestConsent"
                 >
                 <span>
-                  J’accepte que mon nom et mon adresse e-mail soient transmis
-                  aux professionnels de cette spécialité pour répondre
-                  à ma demande.
+                  J'autorise le professionnel qui acceptera ma demande a consulter mon nom, mon e-mail, mon profil sante et mes donnees de progression. Je peux retirer cette autorisation depuis Mes suivis professionnels.
                 </span>
               </label>
 
@@ -1370,8 +1356,8 @@
               </button>
 
               <p class="payment-note">
-                La demande est gratuite et ne vaut pas souscription.
-                Le paiement et l’activation seront proposés séparément.
+                La demande est gratuite et ne vaut pas souscription. Après acceptation,
+                vous choisirez une formule mensuelle ou annuelle avant le paiement.
               </p>
             </article>
           </div>

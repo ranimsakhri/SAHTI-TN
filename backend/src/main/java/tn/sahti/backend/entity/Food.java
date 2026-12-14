@@ -30,6 +30,9 @@ public class Food {
     @Column(nullable = false, length = 80)
     private String serving;
 
+    @Column(length = 255)
+    private String photoPath;
+
     @Column(nullable = false, precision = 7, scale = 2)
     private BigDecimal caloriesPer100g;
 

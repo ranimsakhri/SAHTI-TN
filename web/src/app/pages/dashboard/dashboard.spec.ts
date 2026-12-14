@@ -142,21 +142,17 @@ describe('Dashboard', () => {
     expect(JSON.parse(localStorage.getItem(childProfileKey) ?? '{}').gender).toBe('GARCON');
   });
 
-  it('offers the requested monthly and annual package pricing', () => {
+  it('shows the monthly starting price for the selected accompaniment', () => {
     const dashboard = TestBed.createComponent(Dashboard).componentInstance;
     expect(dashboard.subscriptionPrice).toBe(20);
 
     dashboard.toggleService('COACH', true);
     expect(dashboard.subscriptionPrice).toBe(35);
-    dashboard.chooseBillingCycle('ANNUAL');
-    expect(dashboard.subscriptionPrice).toBe(400);
-    expect(dashboard.annualSavings).toBe(20);
   });
 
-  it('creates separate professional requests for the combined annual plan', () => {
+  it('creates separate professional requests for the selected services', () => {
     const dashboard = TestBed.createComponent(Dashboard).componentInstance;
     dashboard.toggleService('COACH', true);
-    dashboard.chooseBillingCycle('ANNUAL');
     dashboard.requestConsent = true;
     dashboard.requestNote = 'Suivi régulier';
     dashboard.submitRequest();
@@ -164,11 +160,11 @@ describe('Dashboard', () => {
     expect(requestApi.create).toHaveBeenCalledTimes(2);
     expect(requestApi.create).toHaveBeenCalledWith(expect.objectContaining({
       type: 'NUTRITIONNISTE',
-      message: expect.stringContaining('400 DT'),
+      message: 'Suivi rÃ©gulier',
     }));
     expect(requestApi.create).toHaveBeenCalledWith(expect.objectContaining({
       type: 'COACH',
-      message: expect.stringContaining('Formule Duo annuelle'),
+      message: 'Suivi rÃ©gulier',
     }));
   });
 

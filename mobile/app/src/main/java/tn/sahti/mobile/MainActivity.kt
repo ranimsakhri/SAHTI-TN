@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
+import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -156,6 +157,10 @@ private fun JournalScreen(api: SahtiApi, onLogout: () -> Unit) {
     var activityLevel by remember { mutableStateOf("SEDENTAIRE") }
     var preferences by remember { mutableStateOf("") }
     var allergies by remember { mutableStateOf("") }
+    val estimatedMealCalories = selectedFood?.let { food ->
+        quantity.toDoubleOrNull()?.takeIf { it > 0 }
+            ?.let { amount -> (food.caloriesPer100g * amount / 100).roundToInt() }
+    }
 
     suspend fun refresh() {
         loading = true
@@ -244,7 +249,7 @@ private fun JournalScreen(api: SahtiApi, onLogout: () -> Unit) {
         Text("Aliments et recettes", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(search, { search = it }, label = { Text("Rechercher un aliment tunisien") }, modifier = Modifier.fillMaxWidth())
         Button(onClick = { scope.launch { refresh() } }, modifier = Modifier.fillMaxWidth()) { Text("Rechercher") }
-        foods.take(30).forEach { food ->
+        foods.forEach { food ->
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { selectedFood = food },
             ) {
@@ -256,6 +261,7 @@ private fun JournalScreen(api: SahtiApi, onLogout: () -> Unit) {
             }
         }
         OutlinedTextField(quantity, { quantity = it }, label = { Text("Quantité en grammes") }, modifier = Modifier.fillMaxWidth())
+        estimatedMealCalories?.let { Text("Estimation automatique de la portion : ≈ $it kcal") }
         OutlinedTextField(mealType, { mealType = it }, label = { Text("Repas (PETIT_DEJEUNER, DEJEUNER, DINER, COLLATION)") }, modifier = Modifier.fillMaxWidth())
         Button(onClick = {
             val food = selectedFood

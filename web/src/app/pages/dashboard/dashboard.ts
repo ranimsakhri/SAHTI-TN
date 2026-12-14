@@ -5,11 +5,9 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService, errMsg } from '../../services/auth';
 import { CoachingRequest, CoachingRequestsService, ProfessionalType } from '../../services/coaching-requests';
 import { WellnessService } from '../../services/wellness';
-import { forkJoin } from 'rxjs';
 
 type Gender = 'FEMME' | 'HOMME' | 'AUTRE' | 'FILLE' | 'GARCON';
 type DashboardPage = 'dashboard' | 'profile' | 'support' | 'inbox' | 'child-bmi' | 'recipes';
-type BillingCycle = 'MONTHLY' | 'ANNUAL';
 
 const localDateString = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -45,10 +43,11 @@ interface Recipe {
   name: string;
   calories: number | null;
   time: number;
-  category: 'Plat' | 'Entrée' | 'Petit-déjeuner';
+  category: string;
   description: string;
   ingredients: string;
   symbol: string;
+  imageUrl?: string | null;
   forChildren?: boolean;
 }
 
@@ -96,6 +95,8 @@ export class Dashboard implements OnInit {
   readonly todayLabel = new Date().toLocaleDateString('fr-FR', { weekday: 'long' }).toLocaleUpperCase('fr-FR');
   readonly recipeCategory = signal('Tout');
   readonly recipeSearch = signal('');
+  readonly recipeLoading = signal(true);
+  readonly recipeLoadError = signal('');
   readonly childAge = signal(this.profile()?.ageYears ?? this.childProfile()?.age ?? 8);
   readonly childHeight = signal(this.profile()?.heightCm ?? this.childProfile()?.heightCm ?? 128);
   readonly childWeight = signal(this.profile()?.weightKg ?? this.childProfile()?.weightKg ?? 27);
@@ -106,10 +107,12 @@ export class Dashboard implements OnInit {
         ? 'FILLE'
         : this.childProfile()?.gender ?? 'FILLE',
   );
-  readonly billingCycle = signal<BillingCycle>('MONTHLY');
   readonly serviceSelection = { nutrition: true, coach: false };
-  readonly recipeCategories = ['Tout', 'Petit-déjeuner', 'Entrée', 'Plat', 'Enfants'];
-  readonly recipes: Recipe[] = [
+  get recipeCategories(): string[] {
+    const categories = new Set(['Petit-déjeuner', 'Entrée', 'Plat', 'Enfants', ...this.recipes().map((recipe) => recipe.category)]);
+    return ['Tout', ...categories];
+  }
+  readonly seedRecipes: Recipe[] = [
     { id: 'ojja-legumes', name: 'Ojja aux légumes & œufs', calories: 340, time: 25, category: 'Plat', description: 'Tomates mijotées, poivrons et œufs, avec juste ce qu’il faut d’huile d’olive.', ingredients: 'Tomates · poivrons · œufs · ail · épices', symbol: '🍳' },
     { id: 'lablabi-leger', name: 'Lablabi tout doux', calories: 390, time: 35, category: 'Plat', description: 'Pois chiches, cumin et citron dans une version équilibrée et généreuse en fibres.', ingredients: 'Pois chiches · pain complet · cumin · citron', symbol: '🥣' },
     { id: 'couscous-vert', name: 'Couscous aux légumes', calories: 465, time: 50, category: 'Plat', description: 'Semoule complète, légumes de saison et pois chiches pour un repas complet.', ingredients: 'Semoule complète · courge · carotte · pois chiches', symbol: '🥕' },
@@ -122,6 +125,7 @@ export class Dashboard implements OnInit {
     { id: 'ojja-enfant', name: 'Ojja douce aux œufs', calories: null, time: 25, category: 'Plat', description: 'Tomate et poivron bien mijotés, sans piment, avec un œuf et du pain pour accompagner.', ingredients: 'Tomates · poivron doux · œuf · pain', symbol: '🍳', forChildren: true },
     { id: 'bsissa-enfant', name: 'Crème de bsissa au yaourt', calories: null, time: 5, category: 'Petit-déjeuner', description: 'Une collation tunisienne onctueuse, à préparer avec une texture adaptée à l’enfant.', ingredients: 'Bsissa · yaourt nature · dattes finement coupées', symbol: '🥣', forChildren: true },
   ];
+  readonly recipes = signal<Recipe[]>([]);
   firstName = this.profile()?.firstName ?? this.auth.user?.prenom ?? '';
   lastName = this.profile()?.lastName ?? this.auth.user?.nom ?? '';
   ageYears = this.profile()?.ageYears ?? 30;
@@ -201,6 +205,19 @@ export class Dashboard implements OnInit {
   ngOnInit() {
     if (this.isProfessional) this.loadInbox();
     else this.loadSavedProfile();
+    if (!this.isProfessional) this.wellness.getPublishedRecipes().subscribe({
+      next: (items) => this.recipes.set(items.map((item) => ({
+        id: String(item.id), name: item.name, calories: null, time: item.prepMinutes,
+        category: item.category, forChildren: item.category === 'Enfants', description: item.description,
+        ingredients: item.ingredients, symbol: '🥗', imageUrl: item.imageUrl,
+      }))),
+      complete: () => this.recipeLoading.set(false),
+      error: () => {
+        this.recipes.set([]);
+        this.recipeLoadError.set('Les recettes publiées sont indisponibles. Vérifiez que le backend est démarré puis actualisez la page.');
+        this.recipeLoading.set(false);
+      },
+    });
   }
 
   private loadSavedProfile() {
@@ -266,6 +283,25 @@ export class Dashboard implements OnInit {
   setPage(page: DashboardPage) {
     this.savedMessage.set('');
     this.page.set(page);
+    if (page === 'recipes') this.reloadPublishedRecipes();
+  }
+
+  reloadPublishedRecipes() {
+    this.recipeLoading.set(true);
+    this.recipeLoadError.set('');
+    this.wellness.getPublishedRecipes().subscribe({
+      next: (items) => this.recipes.set(items.map((item) => ({
+        id: String(item.id), name: item.name, calories: null, time: item.prepMinutes,
+        category: item.category as Recipe['category'], forChildren: item.category === 'Enfants', description: item.description,
+        ingredients: item.ingredients, symbol: '🍽️', imageUrl: item.imageUrl,
+      }))),
+      complete: () => this.recipeLoading.set(false),
+      error: () => {
+        this.recipes.set([]);
+        this.recipeLoadError.set('Les recettes publiées sont indisponibles. Vérifiez que le backend est démarré puis actualisez.');
+        this.recipeLoading.set(false);
+      },
+    });
   }
 
   toggleBmiInfo() {
@@ -334,7 +370,7 @@ export class Dashboard implements OnInit {
   get filteredRecipes(): Recipe[] {
     const category = this.recipeCategory();
     const query = this.recipeSearch().trim().toLocaleLowerCase('fr');
-    return this.recipes.filter((recipe) =>
+    return this.recipes().filter((recipe) =>
       (category === 'Tout'
         || (category === 'Enfants' ? recipe.forChildren === true : recipe.category === category))
       && (!query || `${recipe.name} ${recipe.ingredients}`.toLocaleLowerCase('fr').includes(query)),
@@ -363,23 +399,13 @@ export class Dashboard implements OnInit {
   }
 
   get subscriptionPrice(): number {
-    if (this.selectedServices.length === 2) return this.billingCycle() === 'ANNUAL' ? 400 : 35;
+    if (this.selectedServices.length === 2) return 35;
     return this.selectedServices.length === 1 ? 20 : 0;
-  }
-
-  get annualSavings(): number {
-    return this.billingCycle() === 'ANNUAL' && this.selectedServices.length === 2 ? 20 : 0;
-  }
-
-  chooseBillingCycle(cycle: BillingCycle) {
-    if (cycle === 'ANNUAL' && this.selectedServices.length !== 2) return;
-    this.billingCycle.set(cycle);
   }
 
   toggleService(type: ProfessionalType, enabled: boolean) {
     if (type === 'COACH') this.serviceSelection.coach = enabled;
     else this.serviceSelection.nutrition = enabled;
-    if (this.selectedServices.length !== 2) this.billingCycle.set('MONTHLY');
   }
 
   get avatarShadow(): string {
@@ -557,13 +583,13 @@ export class Dashboard implements OnInit {
       this.requestError.set('Choisissez au moins un accompagnement.');
       return;
     }
+    if (this.requestNote.trim().length < 10) {
+      this.requestError.set('Décrivez votre objectif ou votre besoin en au moins 10 caractères pour aider le professionnel à étudier votre demande.');
+      return;
+    }
     this.savingRequest.set(true);
-    const planLabel = this.selectedServices.length === 2
-      ? 'Formule Duo'
-      : this.selectedServices[0] === 'COACH' ? 'Formule Coach' : 'Formule Nutrition';
-    const periodLabel = this.billingCycle() === 'ANNUAL' ? 'annuelle' : 'mensuelle';
-    const message = `${planLabel} ${periodLabel} — ${this.subscriptionPrice} DT${this.annualSavings ? ` (économie de ${this.annualSavings} DT)` : ''}. ${this.requestNote.trim()}`.trim();
-    forkJoin(this.selectedServices.map((type) => this.coachingRequests.create({ type, message }))).subscribe({
+    const message = this.requestNote.trim();
+    this.coachingRequests.createMany(this.selectedServices.map((type) => ({ type, message, consentGiven: this.requestConsent }))).subscribe({
       next: () => {
         this.requestMessage.set('Votre demande est en cours de traitement par le professionnel. Après confirmation, vous pourrez passer à l’étape suivante et effectuer votre paiement de manière sécurisée. Aucun paiement n’a été effectué pour le moment.');
         this.requestNote = '';

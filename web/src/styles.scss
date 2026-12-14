@@ -15,6 +15,28 @@
 }
 
 * { box-sizing: border-box; }
+app-client-care .shell > header,
+app-professional-workspace .shell > header {
+  background: #315b41 !important;
+  color: #f3ead4 !important;
+  border: 0 !important;
+  border-radius: 14px;
+  padding-inline: 18px;
+  box-shadow: 0 4px 18px rgba(21, 53, 40, .12);
+}
+app-client-care .shell > header a,
+app-professional-workspace .shell > header a { color: #f3ead4 !important; }
+app-client-care .shell > header .brand span,
+app-professional-workspace .shell > header .brand span { color: #f3ead4 !important; }
+app-client-care,
+app-professional-workspace,
+app-admin-console { font-family: 'Poppins', system-ui, sans-serif !important; }
+app-client-care {
+  background-image: linear-gradient(135deg, rgba(245, 247, 242, .55), rgba(235, 241, 232, .68)), url('/assets/images/sa7ti-philosophie.png') !important;
+  background-position: center;
+  background-size: cover;
+  background-attachment: fixed;
+}
 html, body { min-height: 100%; margin: 0; }
 body {
   font-family: 'Poppins', system-ui, sans-serif;

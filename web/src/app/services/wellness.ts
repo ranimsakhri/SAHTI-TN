@@ -32,7 +32,7 @@ export interface Food {
 
 export interface MealEntry {
   id: number;
-  foodId: number;
+  foodId: number | null;
   foodName: string;
   type: string;
   date: string;
@@ -65,6 +65,10 @@ export class WellnessService {
     return this.http.get<ClientProfileData>(`${API}/profile`);
   }
 
+  getPublishedRecipes() {
+    return this.http.get<Array<{id:number;name:string;category:string;description:string;ingredients:string;instructions:string;prepMinutes:number;imageUrl:string|null}>>(`${API}/recipes`);
+  }
+
   saveProfile(profile: Omit<ClientProfileData, 'email' | 'firstName' | 'lastName' | 'roles'>) {
     return this.http.put<ClientProfileData>(`${API}/profile`, profile);
   }
@@ -77,7 +81,7 @@ export class WellnessService {
     return this.http.get<MealEntry[]>(`${API}/meals`, { params: { date } });
   }
 
-  addMeal(meal: { foodId: number; type: string; date: string; quantityGrams: number }) {
+  addMeal(meal: { foodId?: number; customFoodName?: string; customCaloriesPer100g?: number; type: string; date: string; quantityGrams: number }) {
     return this.http.post<MealEntry>(`${API}/meals`, meal);
   }
 

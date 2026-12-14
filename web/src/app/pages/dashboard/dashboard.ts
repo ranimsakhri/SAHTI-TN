@@ -46,6 +46,7 @@ interface Recipe {
   category: string;
   description: string;
   ingredients: string;
+  instructions?: string;
   symbol: string;
   imageUrl?: string | null;
   forChildren?: boolean;
@@ -126,6 +127,7 @@ export class Dashboard implements OnInit {
     { id: 'bsissa-enfant', name: 'Crème de bsissa au yaourt', calories: null, time: 5, category: 'Petit-déjeuner', description: 'Une collation tunisienne onctueuse, à préparer avec une texture adaptée à l’enfant.', ingredients: 'Bsissa · yaourt nature · dattes finement coupées', symbol: '🥣', forChildren: true },
   ];
   readonly recipes = signal<Recipe[]>([]);
+  readonly selectedRecipe = signal<Recipe | null>(null);
   firstName = this.profile()?.firstName ?? this.auth.user?.prenom ?? '';
   lastName = this.profile()?.lastName ?? this.auth.user?.nom ?? '';
   ageYears = this.profile()?.ageYears ?? 30;
@@ -209,7 +211,7 @@ export class Dashboard implements OnInit {
       next: (items) => this.recipes.set(items.map((item) => ({
         id: String(item.id), name: item.name, calories: null, time: item.prepMinutes,
         category: item.category, forChildren: item.category === 'Enfants', description: item.description,
-        ingredients: item.ingredients, symbol: '🥗', imageUrl: item.imageUrl,
+        ingredients: item.ingredients, instructions: item.instructions, symbol: '🥗', imageUrl: item.imageUrl,
       }))),
       complete: () => this.recipeLoading.set(false),
       error: () => {
@@ -293,7 +295,7 @@ export class Dashboard implements OnInit {
       next: (items) => this.recipes.set(items.map((item) => ({
         id: String(item.id), name: item.name, calories: null, time: item.prepMinutes,
         category: item.category as Recipe['category'], forChildren: item.category === 'Enfants', description: item.description,
-        ingredients: item.ingredients, symbol: '🍽️', imageUrl: item.imageUrl,
+        ingredients: item.ingredients, instructions: item.instructions, symbol: '🍽️', imageUrl: item.imageUrl,
       }))),
       complete: () => this.recipeLoading.set(false),
       error: () => {
@@ -367,6 +369,8 @@ export class Dashboard implements OnInit {
     this.setPage('recipes');
   }
 
+  showRecipe(recipe: Recipe) { this.selectedRecipe.set(recipe); }
+  closeRecipe() { this.selectedRecipe.set(null); }
   get filteredRecipes(): Recipe[] {
     const category = this.recipeCategory();
     const query = this.recipeSearch().trim().toLocaleLowerCase('fr');

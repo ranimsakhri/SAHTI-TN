@@ -453,7 +453,7 @@
             @if (recipeLoading()) { <div class="recipe-empty" role="status"><b>Chargement des recettes…</b></div> }
             @if (!recipeLoading() && recipeLoadError()) { <div class="recipe-empty" role="alert"><b>{{ recipeLoadError() }}</b></div> }
             @for (recipe of filteredRecipes; track recipe.id) {
-              <article class="recipe-card">
+              <article class="recipe-card" role="button" tabindex="0" (click)="showRecipe(recipe)" (keydown.enter)="showRecipe(recipe)" (keydown.space)="showRecipe(recipe); $event.preventDefault()">
                 <div
                   class="recipe-image"
                   [attr.data-recipe]="recipe.id"
@@ -491,6 +491,8 @@
                     <span>{{ recipe.ingredients }}</span>
                   </div>
 
+                  <div class="recipe-details-button">Ouvrir pour voir les ingrédients et la préparation</div>
+
                   @if (recipe.forChildren) {
                     <div class="recipe-card-foot child-recipe-foot">
                       <span>Recette familiale · épices douces</span>
@@ -517,6 +519,20 @@
             }
           </div>
 
+          @if (selectedRecipe(); as recipe) {
+            <div class="recipe-modal-backdrop" (click)="closeRecipe()">
+              <section class="recipe-modal" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title" (click)="$event.stopPropagation()">
+                <button type="button" class="recipe-modal-close" aria-label="Fermer" (click)="closeRecipe()">×</button>
+                @if (recipe.imageUrl) { <img class="recipe-modal-image" [src]="recipe.imageUrl" [alt]="recipe.name"> }
+                <span class="recipe-modal-category">{{ recipe.category }}</span>
+                <h2 id="recipe-modal-title">{{ recipe.name }}</h2>
+                <p class="recipe-modal-description">{{ recipe.description }}</p>
+                <p class="recipe-modal-time">Préparation · {{ recipe.time }} min</p>
+                <div class="recipe-modal-section"><h3>Ingrédients</h3><p>{{ recipe.ingredients }}</p></div>
+                <div class="recipe-modal-section"><h3>Préparation</h3><p class="recipe-instructions">{{ recipe.instructions || 'La préparation n’a pas encore été renseignée.' }}</p></div>
+              </section>
+            </div>
+          }
           <p class="recipe-disclaimer">
             {{ recipeCategory() === 'Enfants'
               ? 'Idées de repas à adapter à l’âge, aux allergies et à l’appétit de l’enfant. Demandez conseil à un professionnel de santé en cas de besoin.'

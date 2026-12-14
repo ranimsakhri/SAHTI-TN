@@ -6,7 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AdminService } from '../../services/admin';
 import { AuthService, errMsg } from '../../services/auth';
 
-type Section = 'overview' | 'client-requests' | 'professionals' | 'users' | 'subscriptions' | 'payments' | 'reports' | 'foods' | 'recipes';
+type Section = 'overview' | 'professionals' | 'users' | 'subscriptions' | 'payments' | 'reports' | 'foods' | 'recipes';
 
 @Component({
   selector: 'app-admin-console', standalone: true, imports: [FormsModule, DatePipe, RouterLink],
@@ -33,7 +33,7 @@ type Section = 'overview' | 'client-requests' | 'professionals' | 'users' | 'sub
           </div>
           <section class="panel"><div class="panel-head"><div><h2>À traiter en priorité</h2><p>Les dossiers qui nécessitent une action de l’administration.</p></div></div>
             <div class="priority"><span class="priority-icon">✓</span><div><b>{{ overview()?.pendingProfessionals ?? 0 }} professionnel·les en attente</b><small>Vérifiez les justificatifs et validez les profils conformes.</small></div><button class="primary" (click)="open('professionals')">Examiner les dossiers</button></div>
-                        <div class="priority"><span class="priority-icon">R</span><div><b>{{ overview()?.pendingClientRequests ?? 0 }} demande(s) client en attente</b><small>Attribuez chaque suivi à un professionnel actif.</small></div><button class="primary" (click)="open('client-requests')">Traiter les demandes</button></div><div class="priority"><span class="priority-icon rose">!</span><div><b>{{ overview()?.openReports ?? 0 }} signalement(s) ouvert(s)</b><small>Consultez les signalements transmis par la communauté.</small></div><button class="secondary" (click)="open('reports')">Voir les signalements</button></div>
+            <div class="priority"><span class="priority-icon rose">!</span><div><b>{{ overview()?.openReports ?? 0 }} signalement(s) ouvert(s)</b><small>Consultez les signalements transmis par la communauté.</small></div><button class="secondary" (click)="open('reports')">Voir les signalements</button></div>
           </section>
           <section class="charts">
             <article class="panel chart"><h2>Inscriptions · 14 derniers jours</h2><p>Comptes créés par jour</p><svg viewBox="0 0 600 190" role="img" aria-label="Courbe des inscriptions"><path class="gridline" d="M40 20H590 M40 60H590 M40 100H590 M40 140H590"/><polyline [attr.points]="chartPoints('registrations')"/><text x="40" y="175">{{ chartStart }}</text><text x="540" y="175">{{ chartEnd }}</text></svg></article>
@@ -49,15 +49,6 @@ type Section = 'overview' | 'client-requests' | 'professionals' | 'users' | 'sub
           </section>
         }
 
-        @if (section() === 'client-requests') {
-          <section class="panel"><div class="panel-head"><div><h2>Demandes de suivi</h2><p>Attribuez chaque demande au bon professionnel. Celui-ci l’acceptera ou la refusera depuis son espace.</p></div><button class="secondary" (click)="loadCoachingRequests()">Actualiser</button></div>
-            @if(coachingRequests().length===0){<div class="empty">Aucune demande de suivi pour le moment.</div>}
-            @for(r of coachingRequests();track r.id){<article class="row-card"><div class="row-title"><div class="person"><span class="avatar pale">{{(r.clientFirstName?.[0]||'')+(r.clientLastName?.[0]||'')}}</span><div><b>{{r.clientFirstName}} {{r.clientLastName}}</b><small>{{r.clientEmail}} · {{r.type==='COACH'?'Coaching sportif':'Suivi nutritionnel'}}</small></div></div><span class="pill" [class.pending]="r.status==='EN_ATTENTE'">{{statusLabel(r.status)}}</span></div><p>{{r.message}}</p><small class="muted">Reçue le {{r.createdAt | date:'dd/MM/yyyy à HH:mm'}}</small>
-              @if(r.professionalId&&r.status==='EN_ATTENTE'){<p class="notice">Attribuée à {{r.professionalName}}. En attente de sa réponse.</p>}
-              @else if((r.status==='EN_ATTENTE'&&!r.professionalId)||r.status==='REFUSEE'){<div class="actions"><select [name]="'assign-'+r.id" [ngModel]="assignmentByRequest[r.id]??null" (ngModelChange)="assignmentByRequest[r.id]=$event"><option [ngValue]="null">Choisir un professionnel {{r.type==='COACH'?'coach':'nutritionniste'}}</option>@for(p of professionalsForRequest(r);track p.id){<option [ngValue]="p.id">{{p.prenom}} {{p.nom}} · {{p.specialite}}</option>}</select><button class="primary" [disabled]="!assignmentByRequest[r.id]" (click)="assignRequest(r)">{{r.status==='REFUSEE'?'Réattribuer la demande':'Attribuer la demande'}}</button></div>@if(!professionalsForRequest(r).length){<small class="muted">Aucun professionnel actif de ce type n’a encore enregistré ses disponibilités.</small>}}</article>}
-            }
-          </section>
-        }
         @if (section() === 'users') {
           <section class="panel"><div class="panel-head"><div><h2>Comptes utilisateurs</h2><p>Recherchez, consultez et gérez l’accès aux comptes.</p></div></div>
             <div class="filters"><input [(ngModel)]="userQuery" (ngModelChange)="loadUsers()" placeholder="Nom ou adresse e-mail"><select [(ngModel)]="userRole" (ngModelChange)="loadUsers()"><option value="">Tous les rôles</option><option>CLIENT</option><option>COACH</option><option>NUTRITIONNISTE</option><option>ADMIN</option></select><select [(ngModel)]="userStatus" (ngModelChange)="loadUsers()"><option value="">Tous les statuts</option><option>ACTIF</option><option>SUSPENDU</option><option>EN_ATTENTE</option><option>REFUSE</option></select></div>
@@ -101,7 +92,7 @@ type Section = 'overview' | 'client-requests' | 'professionals' | 'users' | 'sub
 export class AdminConsole implements OnInit {
   readonly auth = inject(AuthService); private readonly api = inject(AdminService);
   readonly nav: {key: Section; label: string; icon: string}[] = [
-    {key:'overview',label:'Vue d’ensemble',icon:'⌂'},{key:'client-requests',label:'Demandes clients',icon:'R'},{key:'professionals',label:'Professionnels',icon:'✳'},
+    {key:'overview',label:'Vue d’ensemble',icon:'⌂'},{key:'professionals',label:'Professionnels',icon:'✳'},
     {key:'users',label:'Utilisateurs',icon:'♙'},{key:'subscriptions',label:'Abonnements',icon:'◇'},
     {key:'payments',label:'Paiements',icon:'P'},
     {key:'reports',label:'Signalements',icon:'⚑'},{key:'foods',label:'Base alimentaire',icon:'◉'},
@@ -115,7 +106,7 @@ export class AdminConsole implements OnInit {
     {key:'recipes',label:'Recettes',icon:'✦'},
   ];
   section=signal<Section>('overview'); overview=signal<Overview|null>(null); statistics=signal<StatisticDay[]>([]); pros=signal<any[]>([]); users=signal<any[]>([]);
-  subscriptions=signal<any[]>([]); payments=signal<any[]>([]); reports=signal<any[]>([]); coachingRequests=signal<any[]>([]); assignableProfessionals=signal<any[]>([]); assignmentByRequest:Record<number,number|null>={}; foods=signal<any[]>([]); error=signal(''); notice=signal('');
+  subscriptions=signal<any[]>([]); payments=signal<any[]>([]); reports=signal<any[]>([]); foods=signal<any[]>([]); error=signal(''); notice=signal('');
   recipes=signal<any[]>([]); editingRecipe=signal<number|null>(null); recipeForm:any=this.emptyRecipe(); recipeImage:File|null=null; recipePhotoPreview='';
   proFilter='EN_ATTENTE'; userQuery=''; userRole=''; userStatus=''; subscriptionFilter=''; reportFilter='OUVERT'; foodQuery='';
   editingFood=signal<number|null>(null); foodForm:any=this.emptyFood(); foodImage:File|null=null; foodPhotoPreview='';
@@ -123,15 +114,11 @@ export class AdminConsole implements OnInit {
   get title(){return this.nav.find(x=>x.key===this.section())?.label??'Administration'}
   get initials(){return `${this.auth.user?.prenom?.[0]??'A'}${this.auth.user?.nom?.[0]??''}`.toUpperCase()}
   ngOnInit(){this.loadOverview();this.loadStatistics()}
-  open(section:Section){this.section.set(section);this.error.set('');this.notice.set('');if(section==='overview')this.loadOverview();if(section==='client-requests'){this.loadCoachingRequests();this.loadAssignableProfessionals()}if(section==='professionals')this.loadPros();if(section==='users')this.loadUsers();if(section==='subscriptions')this.loadSubscriptions();if(section==='payments')this.loadPayments();if(section==='reports')this.loadReports();if(section==='foods')this.loadFoods();if(section==='recipes')this.loadRecipes()}
+  open(section:Section){this.section.set(section);this.error.set('');this.notice.set('');if(section==='overview')this.loadOverview();if(section==='professionals')this.loadPros();if(section==='users')this.loadUsers();if(section==='subscriptions')this.loadSubscriptions();if(section==='payments')this.loadPayments();if(section==='reports')this.loadReports();if(section==='foods')this.loadFoods();if(section==='recipes')this.loadRecipes()}
   private fail(e:any){const status=(e as HttpErrorResponse)?.status;const detail=e?.error?.message;const msg=status===0?'Backend injoignable : vérifiez que le serveur tourne sur le port 8081.':status===401?'Session expirée ou invalide : déconnectez-vous puis reconnectez-vous.':status===403?'Accès refusé : ce compte doit avoir le rôle ADMIN et être actif.':detail||`Erreur serveur${status?` (${status})`:''}. Réessayez.`;this.error.set(msg)}
   loadOverview(){this.api.overview().subscribe({next:x=>this.overview.set(x),error:e=>this.fail(e)})}
   loadStatistics(){this.api.statistics().subscribe({next:x=>this.statistics.set(x.days),error:e=>this.fail(e)})}
   chartPoints(key:'registrations'|'subscriptions'|'revenueTnd'){const rows=this.statistics();if(!rows.length)return '';const values=rows.map(x=>x[key]);const max=Math.max(...values,1);return values.map((v,i)=>`${40+i*550/Math.max(values.length-1,1)},${150-v/max*125}`).join(' ')}
-  loadCoachingRequests(){this.api.coachingRequests().subscribe({next:x=>this.coachingRequests.set(x),error:e=>this.fail(e)})}
-  loadAssignableProfessionals(){this.api.assignableProfessionals().subscribe({next:x=>this.assignableProfessionals.set(x),error:e=>this.fail(e)})}
-  professionalsForRequest(r:any){return this.assignableProfessionals().filter(p=>p.type===r.type&&p.id!==r.professionalId)}
-  assignRequest(r:any){const professionalId=this.assignmentByRequest[r.id];if(!professionalId)return;this.api.assignCoachingRequest(r.id,professionalId).subscribe({next:()=>{this.notice.set('Demande attribuée. Le professionnel peut maintenant l’accepter ou la refuser.');this.loadCoachingRequests();this.loadOverview()},error:e=>this.fail(e)})}
   loadPros(){this.api.list(this.proFilter||undefined).subscribe({next:x=>this.pros.set(x),error:e=>this.fail(e)})}
   loadUsers(){this.api.users({query:this.userQuery||undefined,role:this.userRole||undefined,status:this.userStatus||undefined}).subscribe({next:x=>this.users.set(x),error:e=>this.fail(e)})}
   loadSubscriptions(){this.api.subscriptions(this.subscriptionFilter||undefined).subscribe({next:x=>this.subscriptions.set(x),error:e=>this.fail(e)})}
@@ -142,7 +129,7 @@ export class AdminConsole implements OnInit {
   loadRecipes(){this.api.recipes().subscribe({next:x=>this.recipes.set(x),error:e=>this.fail(e)})}
   filteredReports(){return this.reports().filter(r=>!this.reportFilter||r.status===this.reportFilter)}
   paymentStatusLabel(s:string){return ({EN_ATTENTE:'En attente',SIMULATION:'Simulation confirmee (sans debit)',ACCEPTE:'Paye'} as any)[s]??s}
-  statusLabel(s:string){return ({ACCEPTEE:'Acceptée',REFUSEE:'Refusée',EN_ATTENTE:'En attente',APPROUVE:'Approuvé',REFUSE:'Refusé',ACTIF:'Actif',SUSPENDU:'Suspendu',EXPIRE:'Expiré',OUVERT:'Ouvert',TRAITE:'Traité'} as any)[s]??s}
+  statusLabel(s:string){return ({EN_ATTENTE:'En attente',APPROUVE:'Approuvé',REFUSE:'Refusé',ACTIF:'Actif',SUSPENDU:'Suspendu',EXPIRE:'Expiré',OUVERT:'Ouvert',TRAITE:'Traité'} as any)[s]??s}
   roleLabel(s:string){return ({CLIENT:'Client',COACH:'Coach sportif',NUTRITIONNISTE:'Nutritionniste',ADMIN:'Administrateur'} as any)[s]??s}
   serviceLabel(s:string){return ({COACH:'Coach sportif',NUTRITIONNISTE:'Nutrition',DUO:'Nutrition + coach'} as any)[s]??s}
   approve(p:any){this.api.approve(p.id).subscribe({next:()=>{this.notice.set('Le profil professionnel a été validé.');this.loadPros();this.loadOverview()},error:e=>this.fail(e)})}
@@ -165,5 +152,5 @@ export class AdminConsole implements OnInit {
   logout(){this.auth.logout();location.assign('/login')}
 }
 
-interface Overview {users:number;clients:number;activeProfessionals:number;pendingProfessionals:number;pendingClientRequests:number;activeSubscriptions:number;openReports:number;foods:number;recipes:number}
+interface Overview {users:number;clients:number;activeProfessionals:number;pendingProfessionals:number;activeSubscriptions:number;openReports:number;foods:number;recipes:number}
 interface StatisticDay {date:string;registrations:number;subscriptions:number;revenueTnd:number}

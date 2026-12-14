@@ -15,7 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.multipart.MultipartFile;
 import tn.sahti.backend.dto.FoodDto;
 import tn.sahti.backend.dto.ProfessionalApplicationDto;
-import tn.sahti.backend.dto.CoachingRequestDto;
 import tn.sahti.backend.entity.*;
 import tn.sahti.backend.repository.*;
 import tn.sahti.backend.service.AdminService;
@@ -38,65 +37,14 @@ public class AdminController {
     private final FoodRepository foods;
     private final RecipeRepository recipes;
     private final DemoPaymentRepository payments;
-    private final CoachingRequestRepository coachingRequests;
-    private final ProfessionalAvailabilityRepository availability;
-    private final AppNotificationRepository notifications;
     private final FileStorageService files;
-
-    @GetMapping("/coaching-requests") @Transactional(readOnly=true)
-    public List<CoachingRequestDto> coachingRequests() {
-        return coachingRequests.findAllByOrderByCreatedAtDesc().stream().map(CoachingRequestDto::from).toList();
-    }
-
-    @GetMapping("/coaching-requests/professionals") @Transactional(readOnly=true)
-    public List<AssignableProfessional> assignableProfessionals() {
-        return applications.findByStatusOrderBySubmittedAtDesc(ApplicationStatus.APPROUVE).stream()
-            .filter(app -> app.getUser().getStatus() == UserStatus.ACTIF)
-            .filter(app -> app.getType() == Role.COACH || app.getType() == Role.NUTRITIONNISTE)
-            .filter(app -> !availability.findAllByProfessionalOrderByWeekdayAscStartsAtAsc(app.getUser()).isEmpty())
-            .map(app -> new AssignableProfessional(app.getUser().getId(), app.getUser().getPrenom(), app.getUser().getNom(), app.getUser().getEmail(), app.getType().name(), app.getSpecialite()))
-            .toList();
-    }
-
-    @PostMapping("/coaching-requests/{id}/assign") @Transactional
-    public CoachingRequestDto assignCoachingRequest(@PathVariable Long id, @Valid @RequestBody AssignCoachingRequest input) {
-        CoachingRequest request = coachingRequests.findByIdForUpdate(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable"));
-        boolean retryAfterRefusal = request.getStatus() == CoachingRequestStatus.REFUSEE;
-        if (request.getStatus() != CoachingRequestStatus.EN_ATTENTE && !retryAfterRefusal)
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette demande a déjà été traitée");
-        if (request.getProfessional() != null && !retryAfterRefusal)
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette demande est déjà attribuée");
-        User professional = users.findById(input.professionalId())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Professionnel introuvable"));
-        if (retryAfterRefusal && request.getProfessional() != null
-                && request.getProfessional().getId().equals(professional.getId()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Attribuez la demande à un autre professionnel");
-        ProfessionalApplication application = applications.findByUser(professional)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Profil professionnel non validé"));
-        if (professional.getRole() != request.getProfessionalType() || professional.getStatus() != UserStatus.ACTIF
-                || application.getStatus() != ApplicationStatus.APPROUVE)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisissez un professionnel actif du type demandé");
-        if (availability.findAllByProfessionalOrderByWeekdayAscStartsAtAsc(professional).isEmpty())
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce professionnel doit d’abord enregistrer ses disponibilités");
-        request.setProfessional(professional);
-        if (retryAfterRefusal) request.setStatus(CoachingRequestStatus.EN_ATTENTE);
-        String clientName = request.getClient().getPrenom() + " " + request.getClient().getNom();
-        notifications.save(AppNotification.builder().user(professional).title(retryAfterRefusal ? "Demande de suivi réattribuée" : "Nouvelle demande attribuée")
-            .body("Une demande de suivi de " + clientName + " vous a été " + (retryAfterRefusal ? "réattribuée" : "attribuée") + ". Consultez votre espace professionnel pour répondre.")
-            .read(false).createdAt(LocalDateTime.now()).build());
-        notifications.save(AppNotification.builder().user(request.getClient()).title("Demande transmise à un professionnel")
-            .body("Votre demande a été transmise à " + professional.getPrenom() + " " + professional.getNom() + ". Vous serez informé de sa réponse.")
-            .read(false).createdAt(LocalDateTime.now()).build());
-        return CoachingRequestDto.from(request);
-    }
 
     @GetMapping("/overview") @Transactional(readOnly=true)
     public Overview overview() {
         var us=users.findAll(); var ss=subscriptions.findAll();
         return new Overview(us.size(),us.stream().filter(u->u.getRole()==Role.CLIENT).count(),
             us.stream().filter(u->(u.getRole()==Role.COACH||u.getRole()==Role.NUTRITIONNISTE)&&u.getStatus()==UserStatus.ACTIF).count(),
-            applications.countByStatus(ApplicationStatus.EN_ATTENTE), coachingRequests.countByStatusAndProfessionalIsNull(CoachingRequestStatus.EN_ATTENTE),
+            applications.countByStatus(ApplicationStatus.EN_ATTENTE),
             ss.stream().filter(s->"ACTIF".equals(s.getStatus())&&!s.getEndDate().isBefore(LocalDate.now())).count(),
             reports.countByStatus("OUVERT"),foods.count(),recipes.count());
     }
@@ -210,9 +158,7 @@ public class AdminController {
     private Food map(FoodInput i,Food f){f.setName(i.name().trim());f.setCategory(i.category().trim());f.setOrigin(i.origin().trim());f.setServing(i.serving().trim());f.setCaloriesPer100g(i.caloriesPer100g());f.setProteinPer100g(i.proteinPer100g());f.setCarbohydratesPer100g(i.carbohydratesPer100g());f.setFatPer100g(i.fatPer100g());return f;}
     private String subStatus(Subscription s){return s.getEndDate().isBefore(LocalDate.now())?"EXPIRE":s.getStatus();}
     private <E extends Enum<E>> E parse(String value,Class<E> type){if(value==null||value.isBlank())return null;try{return Enum.valueOf(type,value.toUpperCase(Locale.ROOT));}catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Filtre invalide");}}
-    public record Overview(long users,long clients,long activeProfessionals,long pendingProfessionals,long pendingClientRequests,long activeSubscriptions,long openReports,long foods,long recipes){}
-    public record AssignCoachingRequest(@NotNull Long professionalId){}
-    public record AssignableProfessional(Long id,String prenom,String nom,String email,String type,String specialite){}
+    public record Overview(long users,long clients,long activeProfessionals,long pendingProfessionals,long activeSubscriptions,long openReports,long foods,long recipes){}
     public record Statistics(List<StatisticDay> days){}
     public record StatisticDay(String date,long registrations,long subscriptions,long revenueTnd){}
     public record UserRow(Long id,String nom,String prenom,String email,String role,String status,java.time.LocalDateTime createdAt){}

@@ -18,9 +18,6 @@ public interface CoachingRequestRepository extends JpaRepository<CoachingRequest
     @Query("select r from CoachingRequest r where r.id = :id")
     Optional<CoachingRequest> findByIdForUpdate(@Param("id") Long id);
     List<CoachingRequest> findAllByProfessionalTypeOrderByCreatedAtDesc(Role professionalType);
-    List<CoachingRequest> findAllByOrderByCreatedAtDesc();
-    long countByStatus(CoachingRequestStatus status);
-    long countByStatusAndProfessionalIsNull(CoachingRequestStatus status);
     List<CoachingRequest> findAllByClientOrderByCreatedAtDesc(User client);
     boolean existsByClientAndProfessionalAndProfessionalTypeAndStatusAndConsentGivenTrue(User client, User professional,
                                                                                          Role professionalType, CoachingRequestStatus status);

@@ -29,6 +29,9 @@ export class AdminService {
   subscriptions(status?: string) { return this.http.get<any[]>(`${this.base}/subscriptions`, { params: status ? { status } : {} }); }
   payments() { return this.http.get<any[]>(`${this.base}/payments`); }
   cancelSubscription(id: number) { return this.http.patch<any>(`${this.base}/subscriptions/${id}/cancel`, {}); }
+  coachingRequests() { return this.http.get<any[]>(`${this.base}/coaching-requests`); }
+  assignCoachingRequest(id: number, professionalId: number) { return this.http.post<any>(`${this.base}/coaching-requests/${id}/assign`, { professionalId }); }
+  assignableProfessionals() { return this.http.get<any[]>(`${this.base}/coaching-requests/professionals`); }
   reports() { return this.http.get<any[]>('http://localhost:8081/api/admin/reports'); }
   closeReport(id: number) { return this.http.patch<any>(`http://localhost:8081/api/admin/reports/${id}/close`, {}); }
   foods(query?: string) { return this.http.get<any[]>(`${this.base}/foods`, { params: query ? { query } : {} }); }

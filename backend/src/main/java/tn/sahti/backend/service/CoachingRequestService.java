@@ -53,27 +53,17 @@ public class CoachingRequestService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le consentement du client est requis pour transmettre sa demande au professionnel");
         }
         User professional = null;
-        List<User> recipients;
         if (request.professionalId() != null) {
             professional = userRepository.findById(request.professionalId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Professionnel introuvable"));
             var application = applicationRepository.findByUser(professional)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Professionnel non validé"));
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Professionnel non valide"));
             if (professional.getRole() != request.type() || professional.getStatus() != tn.sahti.backend.entity.UserStatus.ACTIF
-                    || application.getStatus() != tn.sahti.backend.entity.ApplicationStatus.APPROUVE) {
+                    || application.getStatus() != ApplicationStatus.APPROUVE) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Professionnel non disponible");
             }
             if (availabilityRepository.findAllByProfessionalOrderByWeekdayAscStartsAtAsc(professional).isEmpty())
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce professionnel n’a pas encore publié ses disponibilités");
-            recipients = List.of(professional);
-        } else {
-            recipients = applicationRepository.findByStatusOrderBySubmittedAtDesc(ApplicationStatus.APPROUVE).stream()
-                    .filter(app -> app.getType() == request.type() && app.getUser().getStatus() == tn.sahti.backend.entity.UserStatus.ACTIF)
-                    .map(tn.sahti.backend.entity.ProfessionalApplication::getUser)
-                    .filter(pro -> !availabilityRepository.findAllByProfessionalOrderByWeekdayAscStartsAtAsc(pro).isEmpty())
-                    .toList();
-            if (recipients.isEmpty())
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Aucun professionnel de cette spécialité n’a encore publié ses disponibilités");
         }
         var coachingRequest = CoachingRequest.builder()
                 .client(client)
@@ -84,10 +74,10 @@ public class CoachingRequestService {
                 .status(CoachingRequestStatus.EN_ATTENTE)
                 .build();
         CoachingRequest saved = requestRepository.save(coachingRequest);
-        recipients.forEach(pro -> notificationRepository.save(AppNotification.builder().user(pro)
+        if (professional != null) notificationRepository.save(AppNotification.builder().user(professional)
                 .title("Nouvelle demande d’accompagnement")
                 .body("Une demande de " + (request.type() == Role.COACH ? "coaching sportif" : "suivi nutritionnel") + " attend votre réponse.")
-                .read(false).createdAt(java.time.LocalDateTime.now()).build()));
+                .read(false).createdAt(java.time.LocalDateTime.now()).build());
         return CoachingRequestDto.from(saved);
     }
 
@@ -105,7 +95,7 @@ public class CoachingRequestService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Compte professionnel introuvable"));
         return requestRepository.findAllByProfessionalTypeOrderByCreatedAtDesc(professionalType).stream()
                 .filter(request -> request.isConsentGiven())
-                .filter(request -> request.getProfessional() == null || request.getProfessional().getId().equals(professional.getId()))
+                .filter(request -> request.getProfessional() != null && request.getProfessional().getId().equals(professional.getId()))
                 .map(CoachingRequestDto::from)
                 .toList();
     }

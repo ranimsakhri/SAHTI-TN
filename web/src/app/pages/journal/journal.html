@@ -25,6 +25,11 @@
       <label>Rechercher dans les aliments tunisiens
         <input type="search" [ngModel]="foodSearch()" (ngModelChange)="foodSearch.set($event)" name="foodSearch" placeholder="Ex. lablabi, dattes">
       </label>
+      <div class="entry-mode" role="group" aria-label="Type d’aliment">
+        <button type="button" [class.active]="!customFoodMode" (click)="customFoodMode=false">Catalogue SAHTI</button>
+        <button type="button" [class.active]="customFoodMode" (click)="customFoodMode=true">Autre aliment</button>
+      </div>
+      @if (!customFoodMode) {
       <label>Aliment
         <select [(ngModel)]="selectedFoodId" name="foodId" required>
           <option [ngValue]="0">Choisir un aliment</option>
@@ -33,6 +38,15 @@
           }
         </select>
       </label>
+      } @else {
+        <label>Nom de l’aliment ou du plat
+          <input type="text" [(ngModel)]="customFoodName" name="customFoodName" maxlength="120" placeholder="Ex. makroudh maison">
+        </label>
+        <label>Calories de référence (kcal / 100 g)
+          <input type="number" [(ngModel)]="customCaloriesPer100g" name="customCaloriesPer100g" min="0" max="1000" step="1" placeholder="Valeur de l’étiquette ou estimation">
+        </label>
+        <p class="estimate-help">SAHTI calcule les calories de la portion avec la valeur de référence saisie. Pour un aliment emballé, utilisez l’étiquette.</p>
+      }
       <div class="form-row">
         <label>Repas
           <select [(ngModel)]="mealType" name="mealType">
@@ -47,6 +61,9 @@
         </label>
       </div>
       <button type="button" (click)="addMeal()" [disabled]="saving()">Ajouter au journal</button>
+      @if ((customFoodMode && customFoodName.trim() && customCaloriesPer100g !== null) || (!customFoodMode && selectedFoodId)) {
+        <p class="calorie-preview">Estimation de cette portion : <strong>≈ {{ estimatedMealCalories }} kcal</strong></p>
+      }
     </section>
 
     <section class="journal-card">

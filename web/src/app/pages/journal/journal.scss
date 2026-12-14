@@ -176,6 +176,32 @@ input::placeholder {
   gap: 14px;
 }
 
+.entry-mode {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 4px;
+  border: 1px solid rgba(220, 228, 217, .8);
+  border-radius: 12px;
+  background: rgba(255, 254, 250, .6);
+
+  button {
+    flex: 1;
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 0;
+    background: transparent;
+    color: #315b41;
+    font-size: .84rem;
+  }
+
+  button.active { background: #315b41; color: #fffefa; }
+}
+
+.estimate-help { margin: -7px 0 15px; color: #68766b; font-size: .82rem; line-height: 1.5; }
+.calorie-preview { margin: 12px 0 0; color: #31503b; font-size: .92rem; }
+.calorie-preview strong { color: #214b39; }
+
 /* Boutons */
 
 button {

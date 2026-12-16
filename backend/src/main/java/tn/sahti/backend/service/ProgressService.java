@@ -37,6 +37,7 @@ public class ProgressService {
         int activeMinutes = activities.stream().mapToInt(activity -> activity.getDurationMinutes()).sum();
         BigDecimal calories = meals.stream()
                 .map(MealEntryDto::caloriesEstimated)
+                .filter(java.util.Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new DailyProgressDto(date, calories, meals.size(), activeMinutes, activities.size());
     }
@@ -47,7 +48,9 @@ public class ProgressService {
                 .stream().map(MealEntryDto::from).toList();
         var activities = activityRepository.findAllByUserIdAndDateOrderByIdDesc(clientId, date);
         int activeMinutes = activities.stream().mapToInt(activity -> activity.getDurationMinutes()).sum();
-        BigDecimal calories = meals.stream().map(MealEntryDto::caloriesEstimated).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal calories = meals.stream().map(MealEntryDto::caloriesEstimated)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new DailyProgressDto(date, calories, meals.size(), activeMinutes, activities.size());
     }
 }

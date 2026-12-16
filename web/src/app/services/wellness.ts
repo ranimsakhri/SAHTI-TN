@@ -37,7 +37,7 @@ export interface MealEntry {
   type: string;
   date: string;
   quantityGrams: number;
-  caloriesEstimated: number;
+  caloriesEstimated: number | null;
 }
 
 export interface ActivityEntry {

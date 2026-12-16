@@ -132,7 +132,7 @@ public class AuthService {
 
             String token = UUID.randomUUID().toString();
 
-            resetTokenRepository.save(
+            var resetToken = resetTokenRepository.save(
                     PasswordResetToken.builder()
                             .token(token)
                             .user(user)
@@ -142,9 +142,12 @@ public class AuthService {
             );
 
             // Envoyer le code à l'adresse réelle de l'utilisateur
-            emailService.envoyerCodeReinitialisation(
-                    user.getEmail(), token
-            );
+            try {
+                emailService.envoyerCodeReinitialisation(user.getEmail(), token);
+            } catch (RuntimeException e) {
+                resetTokenRepository.delete(resetToken);
+                throw e;
+            }
         });
     }
 

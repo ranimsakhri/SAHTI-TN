@@ -63,17 +63,14 @@ public class CoachingRequestService {
                     || application.getStatus() != tn.sahti.backend.entity.ApplicationStatus.APPROUVE) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Professionnel non disponible");
             }
-            if (availabilityRepository.findAllByProfessionalOrderByWeekdayAscStartsAtAsc(professional).isEmpty())
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce professionnel n’a pas encore publié ses disponibilités");
             recipients = List.of(professional);
         } else {
             recipients = applicationRepository.findByStatusOrderBySubmittedAtDesc(ApplicationStatus.APPROUVE).stream()
                     .filter(app -> app.getType() == request.type() && app.getUser().getStatus() == tn.sahti.backend.entity.UserStatus.ACTIF)
                     .map(tn.sahti.backend.entity.ProfessionalApplication::getUser)
-                    .filter(pro -> !availabilityRepository.findAllByProfessionalOrderByWeekdayAscStartsAtAsc(pro).isEmpty())
                     .toList();
             if (recipients.isEmpty())
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Aucun professionnel de cette spécialité n’a encore publié ses disponibilités");
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Aucun professionnel actif et validé de cette spécialité n'est disponible");
         }
         var coachingRequest = CoachingRequest.builder()
                 .client(client)
@@ -103,9 +100,19 @@ public class CoachingRequestService {
 
         User professional = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Compte professionnel introuvable"));
+        var clientsAlreadyAccepted = requestRepository.findClientIdsWithAcceptedRequest(
+                CoachingRequestStatus.ACCEPTEE);
         return requestRepository.findAllByProfessionalTypeOrderByCreatedAtDesc(professionalType).stream()
                 .filter(request -> request.isConsentGiven())
-                .filter(request -> request.getProfessional() == null || request.getProfessional().getId().equals(professional.getId()))
+                .filter(request -> request.getStatus() != CoachingRequestStatus.EN_ATTENTE
+                        || !clientsAlreadyAccepted.contains(request.getClient().getId()))
+                .filter(request -> {
+                    if (request.getProfessional() != null) {
+                        return request.getProfessional().getId().equals(professional.getId());
+                    }
+                    return request.getStatus() == CoachingRequestStatus.EN_ATTENTE
+                            && !clientsAlreadyAccepted.contains(request.getClient().getId());
+                })
                 .map(CoachingRequestDto::from)
                 .toList();
     }
@@ -131,6 +138,16 @@ public class CoachingRequestService {
         }
         User actingProfessional = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Compte professionnel introuvable"));
+        // Serialize decisions for the same client, even when two professionals act on
+        // two separate pending requests at the same time.
+        User client = userRepository.findByIdForUpdate(request.getClient().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Compte client introuvable"));
+        if (status.equals("ACCEPTEE")
+                && requestRepository.existsByClientAndStatus(
+                        client, CoachingRequestStatus.ACCEPTEE)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ce client est déjà accepté pour un suivi. Aucune autre demande ne peut être acceptée.");
+        }
         if (status.equals("ACCEPTEE") && availabilityRepository.findAllByProfessionalOrderByWeekdayAscStartsAtAsc(actingProfessional).isEmpty())
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Enregistrez au moins un créneau hebdomadaire avant d’accepter une demande");
         if (request.getProfessional()==null) request.setProfessional(actingProfessional);

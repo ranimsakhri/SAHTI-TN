@@ -97,7 +97,7 @@
     @if (!loading() && meals().length === 0) { <p>Aucun repas enregistré pour cette date.</p> }
     @for (meal of meals(); track meal.id) {
       <article class="entry-row">
-        <div><strong>{{ meal.foodName }}</strong><span>{{ meal.type }} · {{ meal.quantityGrams }} g · ≈ {{ meal.caloriesEstimated }} kcal</span></div>
+        <div><strong>{{ meal.foodName }}</strong><span>{{ meal.type }} · {{ meal.quantityGrams }} g · @if (meal.caloriesEstimated !== null) { ≈ {{ meal.caloriesEstimated }} kcal } @else { estimation calorique indisponible }</span></div>
         <button type="button" class="remove-button" (click)="removeMeal(meal.id)" [attr.aria-label]="'Supprimer ' + meal.foodName">Supprimer</button>
       </article>
     }
